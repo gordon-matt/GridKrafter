@@ -16,9 +16,7 @@ public sealed class DashboardBoard
     /// </summary>
     public List<DashboardSection> Sections { get; set; } = [];
 
-    /// <summary>
-    /// Gets or sets the widgets.
-    /// </summary>
+    /// <summary>The widgets, including hidden ones the page defined and a person deleted. Hidden widgets can be restored.</summary>
     public List<DashboardItem> Items { get; set; } = [];
 
     /// <summary>The item with an id, if there is one.</summary>

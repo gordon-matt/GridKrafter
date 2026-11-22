@@ -5,9 +5,7 @@
 }
 
 @code {
-    /// <summary>
-    /// Gets or sets what to show in the bar.
-    /// </summary>
+    /// <summary>What to show in the bar under the header. Place this anywhere inside the widget's body.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     [CascadingParameter] private WidgetContext? Context { get; set; }

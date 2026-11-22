@@ -59,9 +59,11 @@ public sealed partial class Dashboard
         return item;
     }
 
-    /// <summary>Adds an item. Without a position it takes the first free spot.</summary>
-    /// <param name="item">The item; its id must be new to the board.</param>
+    /// <summary>Adds an item. Without a position it takes the first free spot. A collapsed destination section is opened.</summary>
+    /// <param name="item">The item. Its id must be new to the board.</param>
     /// <returns>A task that completes once the change has been reported.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The id is blank, or the board already has that id.</exception>
     public async Task AddItemAsync(DashboardItem item)
     {
         ArgumentNullException.ThrowIfNull(item);

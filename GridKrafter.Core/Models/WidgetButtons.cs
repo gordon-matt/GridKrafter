@@ -29,7 +29,7 @@ public enum WidgetButtons
     [JsonStringEnumMemberName("collapse")]
     Collapse = 16,
 
-    /// <summary>Removes the widget, after asking.</summary>
+    /// <summary>Removes the widget. The widget asks first when confirmation is on.</summary>
     [JsonStringEnumMemberName("delete")]
     Delete = 32,
 

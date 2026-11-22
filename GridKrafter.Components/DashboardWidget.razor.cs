@@ -27,9 +27,7 @@ public sealed partial class DashboardWidget : IDisposable
     /// </summary>
     [Parameter] public string? Section { get; set; }
 
-    /// <summary>
-    /// Gets or sets the header text.
-    /// </summary>
+    /// <summary>The header text it starts with. A later rename is kept with the board.</summary>
     [Parameter] public string? Title { get; set; }
 
     /// <summary>

@@ -5,14 +5,10 @@ namespace GridKrafter.Layout;
 /// <param name="Rect">Where the node sits.</param>
 public sealed record GridNode(string Id, GridRect Rect)
 {
-    /// <summary>
-    /// Gets the minimum number of columns.
-    /// </summary>
+    /// <summary>The fewest columns the engine will give this node. The default is 1.</summary>
     public int MinW { get; init; } = 1;
 
-    /// <summary>
-    /// Gets the minimum number of rows.
-    /// </summary>
+    /// <summary>The fewest rows the engine will give this node. The default is 1.</summary>
     public int MinH { get; init; } = 1;
 
     /// <summary>

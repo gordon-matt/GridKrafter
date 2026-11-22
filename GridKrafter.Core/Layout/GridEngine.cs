@@ -13,20 +13,16 @@ public sealed class GridEngine
     /// </summary>
     private const double CoverageThreshold = 0.5;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="GridEngine"/> class.
-    /// </summary>
-    /// <param name="columns">The number of columns; at least one.</param>
-    /// <param name="compaction">What happens to empty space above a node.</param>
+    /// <summary>Creates an engine for a grid of this many columns. A count below one becomes one.</summary>
+    /// <param name="columns">The number of columns. A value below one becomes one.</param>
+    /// <param name="compaction">What happens to empty space above a node. The default closes those gaps.</param>
     public GridEngine(int columns, GridCompaction compaction = GridCompaction.Vertical)
     {
         Columns = Math.Max(1, columns);
         Compaction = compaction;
     }
 
-    /// <summary>
-    /// Gets the number of columns.
-    /// </summary>
+    /// <summary>The number of columns. Never less than one.</summary>
     public int Columns { get; }
 
     /// <summary>

@@ -66,14 +66,14 @@ public sealed partial class Dashboard : IAsyncDisposable
     /// </summary>
     [Parameter] public DashboardBoard? Board { get; set; }
 
-    /// <summary>
-    /// Gets or sets the callback for every change to the board.
-    /// </summary>
+    /// <summary>Raised with the whole board after every change, so <c>@bind-Board</c> can keep a copy to save.</summary>
     [Parameter] public EventCallback<DashboardBoard> BoardChanged { get; set; }
 
     /// <summary>
-    /// Gets or sets a board saved earlier, for hosts that keep it on the server. It's applied over
-    /// the board the page defines the way <see cref="BoardMerge"/> describes, and reset forgets it.
+    /// A board saved earlier, for hosts that keep it on the server. It is applied over the board the
+    /// page defines the way <see cref="BoardMerge"/> describes, and reset forgets it. A widget the page
+    /// did not declare is kept only when a catalog definition still exists, and any HTML, URL or template
+    /// saved with it is dropped so the definition supplies the content. A <see cref="StorageKey"/> is applied after this.
     /// </summary>
     [Parameter] public DashboardBoard? SavedBoard { get; set; }
 
@@ -133,32 +133,30 @@ public sealed partial class Dashboard : IAsyncDisposable
     [Parameter] public bool MoveWithoutEditMode { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets a value indicating whether widgets stay where they're dropped instead of floating up to fill gaps.
+    /// Whether widgets stay where they are dropped. When this is off, they rise to close gaps above them.
+    /// A collision still pushes a neighbour out of the way.
     /// </summary>
     [Parameter] public bool Float { get; set; }
 
-    /// <summary>
-    /// Gets or sets the height of a row in pixels.
-    /// </summary>
+    /// <summary>The height of one grid row, in CSS pixels. The default is 60.</summary>
     [Parameter] public int RowHeight { get; set; } = Constants.Defaults.RowHeight;
 
-    /// <summary>
-    /// Gets or sets the space between widgets in pixels.
-    /// </summary>
+    /// <summary>The space between widgets, in CSS pixels. The default is 12.</summary>
     [Parameter] public int Gap { get; set; } = Constants.Defaults.Gap;
 
     /// <summary>
-    /// Gets or sets the theme: <c>light</c>, <c>dark</c>, <c>auto</c> to follow the system, or <c>bootstrap</c> to use the page's Bootstrap variables.
+    /// <c>light</c>, <c>dark</c>, <c>auto</c> to follow the system, or <c>bootstrap</c> to use the page's Bootstrap variables.
+    /// The default is light.
     /// </summary>
     [Parameter] public string Theme { get; set; } = Constants.Themes.Light;
 
-    /// <summary>
-    /// Gets or sets the language as an IETF tag such as <c>de</c> or <c>pt-BR</c>.
-    /// </summary>
+    /// <summary>An IETF language tag such as <c>de</c> or <c>pt-BR</c>. A blank value is English.</summary>
     [Parameter] public string? Language { get; set; }
 
     /// <summary>
-    /// Gets or sets a key to save the board in the browser's local storage under, and load it from next time.
+    /// Saves the board in the browser's local storage and loads it next time. The stored name is
+    /// <c>gridkrafter:</c> followed by this key. It is applied after <see cref="SavedBoard"/>, so it wins.
+    /// A value that is not a board is ignored.
     /// </summary>
     [Parameter] public string? StorageKey { get; set; }
 
@@ -198,19 +196,13 @@ public sealed partial class Dashboard : IAsyncDisposable
     /// </summary>
     [Parameter] public RenderFragment<WidgetContext>? ItemContent { get; set; }
 
-    /// <summary>
-    /// Gets or sets extra CSS classes.
-    /// </summary>
+    /// <summary>CSS classes added to the dashboard's root element.</summary>
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>
-    /// Gets or sets attributes for the dashboard's element.
-    /// </summary>
+    /// <summary>Attributes that were not matched to a parameter, written onto the root element.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
-    /// <summary>
-    /// Gets the board as it is now.
-    /// </summary>
+    /// <summary>The working board. Moves, titles, colours and settings are written into it as they happen.</summary>
     public DashboardBoard Current => board;
 
     /// <summary>

@@ -43,9 +43,7 @@ public sealed partial class Widget : IAsyncDisposable
     private long? renderedRevision;
     private bool forceRender = true;
 
-    /// <summary>
-    /// Gets or sets the header text.
-    /// </summary>
+    /// <summary>The header text. A rename in the edit panel replaces it and raises <see cref="TitleChanged"/>.</summary>
     [Parameter] public string? Title { get; set; }
 
     /// <summary>
@@ -79,14 +77,10 @@ public sealed partial class Widget : IAsyncDisposable
     /// </summary>
     [Parameter] public EventCallback<bool> EditingChanged { get; set; }
 
-    /// <summary>
-    /// Gets or sets how the widget is framed.
-    /// </summary>
+    /// <summary>How the widget is framed. The default is a panel with a coloured header.</summary>
     [Parameter] public WidgetChrome Chrome { get; set; } = WidgetChrome.Panel;
 
-    /// <summary>
-    /// Gets or sets the header buttons.
-    /// </summary>
+    /// <summary>The header buttons. The default is every button except refresh.</summary>
     [Parameter] public WidgetButtons Buttons { get; set; } = WidgetButtons.Default;
 
     /// <summary>
@@ -144,9 +138,7 @@ public sealed partial class Widget : IAsyncDisposable
     /// </summary>
     [Parameter] public string? DeleteMessage { get; set; }
 
-    /// <summary>
-    /// Gets or sets the body.
-    /// </summary>
+    /// <summary>The body. On a dashboard, a widget can instead take its body from a kind, HTML, a URL or a template.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>
@@ -180,13 +172,12 @@ public sealed partial class Widget : IAsyncDisposable
     [Parameter] public bool Loading { get; set; }
 
     /// <summary>
-    /// Gets or sets the theme of a widget used on its own: <c>light</c>, <c>dark</c>, <c>auto</c> or <c>bootstrap</c>. Inside a dashboard, the dashboard's applies.
+    /// <c>light</c>, <c>dark</c>, <c>auto</c> or <c>bootstrap</c> for a widget used on its own. The default is light.
+    /// Inside a dashboard, the dashboard's theme applies.
     /// </summary>
     [Parameter] public string Theme { get; set; } = Constants.Themes.Light;
 
-    /// <summary>
-    /// Gets or sets the language of a widget used on its own, as an IETF tag.
-    /// </summary>
+    /// <summary>An IETF language tag for a widget used on its own. A blank value is English. Inside a dashboard, the dashboard's language applies.</summary>
     [Parameter] public string? Language { get; set; }
 
     /// <summary>
@@ -194,14 +185,10 @@ public sealed partial class Widget : IAsyncDisposable
     /// </summary>
     [Parameter] public string? Id { get; set; }
 
-    /// <summary>
-    /// Gets or sets extra CSS classes.
-    /// </summary>
+    /// <summary>CSS classes added to the widget's root element.</summary>
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>
-    /// Gets or sets attributes for the widget's element.
-    /// </summary>
+    /// <summary>Attributes that were not matched to a parameter, written onto the widget's root element.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     /// <summary>

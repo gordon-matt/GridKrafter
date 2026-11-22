@@ -35,9 +35,7 @@
     private bool isDestructive;
     private TaskCompletionSource<bool>? completion;
 
-    /// <summary>
-    /// Gets or sets the strings.
-    /// </summary>
+    /// <summary>The strings for the buttons. The default is English.</summary>
     [Parameter] public GridKrafterText Text { get; set; } = GridKrafterText.English;
 
     /// <summary>Shows the dialog and completes when the person answers.</summary>

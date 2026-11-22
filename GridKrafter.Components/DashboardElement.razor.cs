@@ -84,13 +84,12 @@ public sealed partial class DashboardElement : IAsyncDisposable
     /// </summary>
     [Parameter] public string Theme { get; set; } = Constants.Themes.Light;
 
-    /// <summary>
-    /// Gets or sets the language as an IETF tag.
-    /// </summary>
+    /// <summary>An IETF language tag. A blank value is English.</summary>
     [Parameter] public string? Language { get; set; }
 
     /// <summary>
-    /// Gets or sets a key to keep the board in the browser's local storage under.
+    /// Saves the board in the browser's local storage under <c>gridkrafter:</c> plus this key, and loads it next time.
+    /// It is applied after <see cref="Saved"/>, so it wins.
     /// </summary>
     [Parameter] public string? StorageKey { get; set; }
 
