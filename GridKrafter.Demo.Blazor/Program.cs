@@ -1,6 +1,6 @@
 using GridKrafter.Demo.Blazor.Components;
-using Heroicsoft.NetForge.WebAssets;
 using GridKrafter.Demo.Blazor.Widgets;
+using Heroicsoft.NetForge.WebAssets;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,8 +16,10 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRequestLocalization(DemoCultures.Options());
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapEmbeddedContent(typeof(Dashboard).Assembly);
+app.MapDemoCulture();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.Run();

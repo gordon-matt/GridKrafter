@@ -4,25 +4,25 @@
     <div class="gk-backdrop" @onclick="Close"></div>
     <div class="gk-dialog gk-catalog" role="dialog" aria-modal="true" aria-labelledby="@titleId" @onkeydown="OnKeyDown">
         <header class="gk-dialog-header">
-            <h2 class="gk-dialog-title" id="@titleId">@Text["catalog.title"]</h2>
-            <button type="button" class="gk-icon-button" title="@Text["dialog.close"]" aria-label="@Text["dialog.close"]" @onclick="Close">
+            <h2 class="gk-dialog-title" id="@titleId">@Text[GridKrafterStrings.Catalog.Title]</h2>
+            <button type="button" class="gk-icon-button" title="@Text[GridKrafterStrings.Dialog.Close]" aria-label="@Text[GridKrafterStrings.Dialog.Close]" @onclick="Close">
                 <Icon Name="x" />
             </button>
         </header>
         <div class="gk-catalog-filters">
             <span class="gk-search">
                 <Icon Name="search" />
-                <input @ref="searchInput" type="search" class="gk-input" placeholder="@Text["catalog.search"]" aria-label="@Text["catalog.search"]"
+                <input @ref="searchInput" type="search" class="gk-input" placeholder="@Text[GridKrafterStrings.Catalog.Search]" aria-label="@Text[GridKrafterStrings.Catalog.Search]"
                        @bind="search" @bind:event="oninput" />
             </span>
             @if (Owner.Sections.Count > 1)
             {
                 <label class="gk-field-inline">
-                    <span class="gk-field-label">@Text["catalog.section"]</span>
+                    <span class="gk-field-label">@Text[GridKrafterStrings.Catalog.Section]</span>
                     <select class="gk-input" @bind="sectionId">
                         @foreach (var section in Owner.Sections)
                         {
-                            <option value="@section.Id">@(string.IsNullOrWhiteSpace(section.Title) ? Text["section.untitled"] : section.Title)</option>
+                            <option value="@section.Id">@(string.IsNullOrWhiteSpace(section.Title) ? Text[GridKrafterStrings.Section.Untitled] : Text.Display(section.Title))</option>
                         }
                     </select>
                 </label>
@@ -31,11 +31,11 @@
         <div class="gk-catalog-list">
             @if (Available.Count == 0)
             {
-                <p class="gk-catalog-empty">@Text["catalog.none"]</p>
+                <p class="gk-catalog-empty">@Text[GridKrafterStrings.Catalog.None]</p>
             }
             else if (Matches.Count == 0)
             {
-                <p class="gk-catalog-empty">@Text.Format("catalog.empty", search)</p>
+                <p class="gk-catalog-empty">@Text.Format(GridKrafterStrings.Catalog.Empty, search)</p>
             }
             else
             {
@@ -44,14 +44,14 @@
                     <button type="button" class="gk-catalog-card" @onclick="() => AddAsync(definition)">
                         <span class="@ToneClass(definition)" style="@ToneStyle(definition)"><Icon Name="@(definition.Icon ?? "box")" /></span>
                         <span class="gk-catalog-text">
-                            <span class="gk-catalog-name">@(definition.Name ?? definition.Kind)</span>
+                            <span class="gk-catalog-name">@Text.Display(definition.Name ?? definition.Kind)</span>
                             @if (!string.IsNullOrWhiteSpace(definition.Description))
                             {
-                                <span class="gk-catalog-description">@definition.Description</span>
+                                <span class="gk-catalog-description">@Text.Display(definition.Description)</span>
                             }
                         </span>
-                        <span class="gk-badge">@Text.Format("catalog.size", definition.W, definition.H)</span>
-                        <span class="gk-catalog-add"><Icon Name="plus" /><span class="gk-sr-only">@Text["catalog.add"]</span></span>
+                        <span class="gk-badge">@Text.Format(GridKrafterStrings.Catalog.Size, definition.W, definition.H)</span>
+                        <span class="gk-catalog-add"><Icon Name="plus" /><span class="gk-sr-only">@Text[GridKrafterStrings.Catalog.Add]</span></span>
                     </button>
                 }
             }
@@ -107,7 +107,17 @@
     private static string? ToneStyle(WidgetDefinition definition) =>
         WidgetColors.IsCustom(definition.Color) ? $"--gk-tone: {definition.Color};" : null;
 
-    private bool Contains(string? value) => value?.Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase) == true;
+    private bool Contains(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return false;
+        }
+
+        string term = search.Trim();
+        return value.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+            || Text.Display(value).Contains(term, StringComparison.CurrentCultureIgnoreCase);
+    }
 
     private void Close() => open = false;
 

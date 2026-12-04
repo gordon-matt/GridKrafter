@@ -1,7 +1,7 @@
 @* The palette as swatches, plus one to go back to the theme's own colour. *@
-<div class="gk-swatches" role="group" aria-label="@Text["widget.color"]">
+<div class="gk-swatches" role="group" aria-label="@Text[GridKrafterStrings.Widget.Color]">
     <button type="button" class="gk-swatch gk-swatch-default @(IsSelected(null) ? "gk-swatch-selected" : null)"
-            title="@Text["widget.defaultColor"]" aria-label="@Text["widget.defaultColor"]"
+            title="@Text[GridKrafterStrings.Widget.DefaultColor]" aria-label="@Text[GridKrafterStrings.Widget.DefaultColor]"
             aria-pressed="@(IsSelected(null) ? "true" : "false")" @onclick="() => PickAsync(null)">
         <Icon Name="x" />
     </button>

@@ -7,7 +7,7 @@ namespace GridKrafter.Demo.Mvc.Controllers;
 /// </summary>
 [Route("widgets")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class WidgetsController : Controller
+public sealed class WidgetsController(IStringLocalizer text) : Controller
 {
     /// <summary>The latest orders.</summary>
     /// <returns>A table.</returns>
@@ -22,5 +22,5 @@ public sealed class WidgetsController : Controller
     /// <summary>What happened lately.</summary>
     /// <returns>A list, with a script that shows the times in the browser's language.</returns>
     [HttpGet("activity")]
-    public IActionResult Activity() => PartialView("_Activity", DemoData.Activity());
+    public IActionResult Activity() => PartialView("_Activity", DemoData.Activity(text));
 }

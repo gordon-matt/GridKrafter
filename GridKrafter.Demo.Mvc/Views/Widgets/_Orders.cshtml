@@ -3,11 +3,11 @@
 <table class="gk-table">
     <thead>
         <tr>
-            <th>Order</th>
-            <th>Customer</th>
-            <th class="demo-wide-only">Placed</th>
-            <th>Status</th>
-            <th class="demo-number">Total</th>
+            <th>@L[GridKrafterDemoStrings.Order]</th>
+            <th>@L[GridKrafterDemoStrings.Customer]</th>
+            <th class="demo-wide-only">@L[GridKrafterDemoStrings.Placed]</th>
+            <th>@L[GridKrafterDemoStrings.Status]</th>
+            <th class="demo-number">@L[GridKrafterDemoStrings.Total]</th>
         </tr>
     </thead>
     <tbody>
@@ -16,8 +16,8 @@
             <tr>
                 <td class="demo-mono">#@order.Number</td>
                 <td>@order.Customer</td>
-                <td class="demo-wide-only gk-muted">@DemoData.Ago(order.Placed)</td>
-                <td><span class="gk-badge @DemoData.ToneOf(order.Status)">@order.Status</span></td>
+                <td class="demo-wide-only gk-muted">@DemoData.Ago(L, order.Placed)</td>
+                <td><span class="gk-badge @DemoData.ToneOf(order.Status)">@L[DemoData.StatusKey(order.Status)]</span></td>
                 <td class="demo-number">@order.Total.ToString("C2", DemoData.Culture)</td>
             </tr>
         }

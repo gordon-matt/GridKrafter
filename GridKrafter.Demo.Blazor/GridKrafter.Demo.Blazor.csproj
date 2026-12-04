@@ -16,7 +16,9 @@
 		<Using Include="System.Text.Json.Nodes" />
 		<Using Include="GridKrafter" />
 		<Using Include="GridKrafter.Components" />
+		<Using Include="GridKrafter.Demo.Localization" />
 		<Using Include="GridKrafter.Models" />
+		<Using Include="Microsoft.Extensions.Localization" />
 	</ItemGroup>
 
 </Project>

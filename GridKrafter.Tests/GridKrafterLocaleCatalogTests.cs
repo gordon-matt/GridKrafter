@@ -1,52 +1,66 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Localize;
 
 namespace GridKrafter.Tests;
 
 public partial class GridKrafterLocaleCatalogTests
 {
-    public static TheoryData<string> Tags => [.. Catalogs().Keys.Where(tag => tag != "en")];
+    public static TheoryData<string> Tags => [.. Packs().Keys.Where(tag => tag != "en")];
 
     [Theory]
     [MemberData(nameof(Tags))]
     public void Catalog_HasExactlyTheEnglishKeys(string tag)
     {
-        static IEnumerable<string> Keys(Dictionary<string, string> catalog) =>
-            catalog.Keys.Where(key => !key.StartsWith('@')).Order(StringComparer.Ordinal);
+        static IEnumerable<string> Keys(Dictionary<string, string> catalog)
+        {
+            return catalog.Keys.Order(StringComparer.Ordinal);
+        }
 
-        Assert.Equal(Keys(Catalogs()["en"]), Keys(Catalogs()[tag]));
+        Assert.Equal(Keys(Packs()["en"]), Keys(Packs()[tag]));
     }
 
     [Theory]
     [MemberData(nameof(Tags))]
-    public void Catalog_KeepsEveryPlaceholder(string tag)
+    public void Catalog_KeepsPlaceholderOrder(string tag)
     {
-        var english = Catalogs()["en"];
-        var catalog = Catalogs()[tag];
+        var english = Packs()["en"];
+        var catalog = Packs()[tag];
 
         foreach (var (key, text) in english)
         {
-            var expected = Placeholder().Matches(text).Select(m => m.Value).Order();
-            var actual = Placeholder().Matches(catalog[key]).Select(m => m.Value).Order();
-            Assert.True(expected.SequenceEqual(actual), $"{tag}: {key}");
+            Assert.Equal(Placeholder().Matches(text).Select(match => match.Value), Placeholder().Matches(catalog[key]).Select(match => match.Value));
         }
+    }
+
+    [Fact]
+    public void Catalog_UsesPascalCaseKeys()
+    {
+        Assert.Contains(GridKrafterStrings.Widget.Collapse, Packs()["en"].Keys);
+        Assert.DoesNotContain(Packs()["en"].Keys, key => key.Contains("widget.", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Catalog_CoversEveryPaletteColour()
     {
-        var english = Catalogs()["en"];
+        var english = Packs()["en"];
 
-        Assert.All(WidgetColors.Names, color => Assert.True(english.ContainsKey("colors." + color), color));
+        Assert.All(WidgetColors.Names, color =>
+        {
+            string key = GridKrafterLocaleCatalog.NormalizeKey("colors." + color);
+            Assert.True(english.ContainsKey(key), color);
+        });
     }
 
     [Fact]
-    public void Resolve_RegionalTag_FallsBackToLanguage()
+    public void Resolve_FrenchCanada_UsesItsOwnPack()
     {
-        var text = GridKrafterLocaleCatalog.Shared.Resolve("fr-CA");
+        var canada = GridKrafterLocaleCatalog.Shared.Resolve("fr-CA");
+        var france = GridKrafterLocaleCatalog.Shared.Resolve("fr-FR");
 
-        Assert.Equal("fr", text.Language);
-        Assert.Equal("Plein écran", text["widget.fullscreen"]);
+        Assert.Equal("fr-CA", canada.Language);
+        Assert.Equal("Fini", canada[GridKrafterStrings.Dashboard.Done]);
+        Assert.Equal("Terminé", france[GridKrafterStrings.Dashboard.Done]);
     }
 
     [Fact]
@@ -55,48 +69,63 @@ public partial class GridKrafterLocaleCatalogTests
         var text = GridKrafterLocaleCatalog.Shared.Resolve("xx");
 
         Assert.Equal("en", text.Language);
-        Assert.Equal("Full screen", text["widget.fullscreen"]);
+        Assert.Equal("Full screen", text[GridKrafterStrings.Widget.Fullscreen]);
+    }
+
+    [Fact]
+    public void Resolve_OldKey_StillResolves() => Assert.Equal("Full screen", GridKrafterText.English["widget.fullscreen"]);
+
+    [Fact]
+    public void IsCatalogText_MatchesEveryLanguageOfTheKey()
+    {
+        var catalog = GridKrafterLocaleCatalog.Shared;
+
+        Assert.True(catalog.IsCatalogText("Full screen", GridKrafterStrings.Widget.Fullscreen));
+        Assert.True(catalog.IsCatalogText("Plein écran", GridKrafterStrings.Widget.Fullscreen));
+        Assert.True(catalog.IsCatalogText(GridKrafterStrings.Widget.Fullscreen, GridKrafterStrings.Widget.Fullscreen));
+        Assert.False(catalog.IsCatalogText("My chart", GridKrafterStrings.Widget.Fullscreen));
+        Assert.False(catalog.IsCatalogText("Full screen", GridKrafterStrings.Widget.Collapse));
     }
 
     [Fact]
     public void Resolve_Arabic_IsRightToLeft()
     {
         Assert.True(GridKrafterLocaleCatalog.Shared.Resolve("ar").IsRightToLeft);
-        Assert.False(GridKrafterLocaleCatalog.Shared.Resolve("de").IsRightToLeft);
+        Assert.True(GridKrafterLocaleCatalog.Shared.Resolve("he").IsRightToLeft);
+        Assert.False(GridKrafterLocaleCatalog.Shared.Resolve("de-DE").IsRightToLeft);
     }
 
     [Fact]
-    public void Format_FillsPlaceholders()
-    {
-        Assert.Equal("Delete “Sales”?", GridKrafterText.English.Format("widget.deleteTitle", "Sales"));
-    }
+    public void Format_FillsPlaceholders() => Assert.Equal("Delete “Sales”?", GridKrafterText.English.Format(GridKrafterStrings.Widget.DeleteTitle, "Sales"));
 
     [Fact]
-    public void Get_UnknownKey_ReturnsKey()
-    {
-        Assert.Equal("no.such.key", GridKrafterText.English["no.such.key"]);
-    }
+    public void Get_UnknownKey_ReturnsKey() => Assert.Equal("no.such.key", GridKrafterText.English["no.such.key"]);
 
     [Fact]
     public void Languages_EnglishFirst()
     {
         Assert.Equal("en", GridKrafterLocaleCatalog.Shared.Languages[0].Tag);
-        Assert.Contains(GridKrafterLocaleCatalog.Shared.Languages, l => l.Tag == "zh-Hans" && l.NativeName == "简体中文");
+        Assert.Contains(GridKrafterLocaleCatalog.Shared.Languages, language => language.Tag == "zh-Hans" && language.NativeName.Contains('中'));
+        Assert.Equal(24, GridKrafterLocaleCatalog.Shared.Languages.Count);
     }
 
-    private static Dictionary<string, Dictionary<string, string>> Catalogs()
+    private static Dictionary<string, Dictionary<string, string>> Packs()
     {
-        const string prefix = "GridKrafter.Locales.";
-        var assembly = typeof(GridKrafterLocaleCatalog).Assembly;
-        Dictionary<string, Dictionary<string, string>> catalogs = [];
-        foreach (string name in assembly.GetManifestResourceNames().Where(n => n.StartsWith(prefix, StringComparison.Ordinal)))
+        Dictionary<string, Dictionary<string, string>> packs = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var type in typeof(GridKrafterStrings).Assembly.GetTypes())
         {
-            using var stream = assembly.GetManifestResourceStream(name)!;
-            var json = (JsonObject)JsonNode.Parse(stream)!;
-            catalogs[name[prefix.Length..^".json".Length]] = json.ToDictionary(p => p.Key, p => p.Value!.GetValue<string>());
+            if (type.GetCustomAttribute<LocalizePackAttribute>() is null
+                || Activator.CreateInstance(type) is not ILanguagePack pack
+                || pack.LocalizedStrings is null)
+            {
+                continue;
+            }
+
+            string tag = string.IsNullOrEmpty(pack.CultureCode) ? "en" : pack.CultureCode;
+            packs[tag] = pack.LocalizedStrings.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         }
 
-        return catalogs;
+        return packs;
     }
 
     [GeneratedRegex(@"\{\d+\}")]

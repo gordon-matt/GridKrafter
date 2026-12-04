@@ -2,8 +2,8 @@
 
 <CascadingValue Value="this" IsFixed="true">
     <div @ref="root" @attributes="AdditionalAttributes" class="@RootClass" style="@RootStyle"
-         data-theme="@Theme" dir="@(text.IsRightToLeft ? "rtl" : "ltr")" lang="@text.Language"
-         role="region" aria-label="@text["dashboard.label"]">
+         data-theme="@Theme" dir="@(Text.IsRightToLeft ? "rtl" : "ltr")" lang="@Text.Language"
+         role="region" aria-label="@Text[GridKrafterStrings.Dashboard.Label]">
         @if (ShowToolbar)
         {
             <DashboardToolbar Owner="this" />
@@ -11,7 +11,7 @@
         <div class="@(isReady ? null : "gk-measuring") @(UsesTabs ? "gk-sections gk-sections-tabs" : "gk-sections")">
             @if (UsesTabs)
             {
-                <div class="gk-section-tabs" role="tablist" aria-label="@text["section.tabs"]">
+                <div class="gk-section-tabs" role="tablist" aria-label="@Text[GridKrafterStrings.Section.Tabs]">
                     @foreach (var section in Sections)
                     {
                         bool selected = string.Equals(section.Id, ActiveSectionId, StringComparison.Ordinal);
@@ -34,7 +34,7 @@
                 bool open = IsSectionOpen(section);
                 <section @key="section.Id" id="@PanelId(section)" class="@SectionClass(section)" data-gk-section="@section.Id"
                          role="@(UsesTabs ? "tabpanel" : null)" aria-labelledby="@(UsesTabs ? TabId(section) : null)"
-                         aria-label="@NullIfEmpty(section.Title)" hidden="@(!open)">
+                         aria-label="@NullIfEmpty(Text.Display(section.Title))" hidden="@(!open)">
                     @if (ShowsHeader(section) || !UsesTabs)
                     {
                         <SectionHeader Owner="this" Section="section" Count="view.Items.Count" ShowTitle="ShowsHeader(section)" />
@@ -71,7 +71,7 @@
                                             }
                                             @if (definition is { Options.Count: > 0 })
                                             {
-                                                <WidgetOptionsForm Definition="definition" Item="item" Text="text" OnChange="@(change => SetOptionAsync(item.Id, change.Key, change.Value))" />
+                                                <WidgetOptionsForm Definition="definition" Item="item" Text="Text" OnChange="@(change => SetOptionAsync(item.Id, change.Key, change.Value))" />
                                             }
                                         </EditContent>
                                         <ChildContent>
@@ -115,14 +115,14 @@
                         }
                         else if (view.Items.Count == 0 && view.Rows > 0)
                         {
-                            <p class="gk-grid-empty">@text["dashboard.dropHere"]</p>
+                            <p class="gk-grid-empty">@Text[GridKrafterStrings.Dashboard.DropHere]</p>
                         }
                     </div>
                 </section>
             }
         </div>
         <WidgetCatalog @ref="catalog" Owner="this" />
-        <ConfirmDialog @ref="confirm" Text="text" />
+        <ConfirmDialog @ref="confirm" Text="Text" />
         @ChildContent
     </div>
 </CascadingValue>

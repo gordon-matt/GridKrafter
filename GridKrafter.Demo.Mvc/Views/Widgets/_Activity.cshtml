@@ -9,7 +9,7 @@
                     <component type="typeof(Icon)" render-mode="Static" param-Name="@entry.Icon" />
                 </span>
                 <span class="demo-grow">@entry.Text</span>
-                <time class="gk-muted" datetime="@entry.At.ToString("O")" data-relative>@DemoData.Ago(entry.At)</time>
+                <time class="gk-muted" datetime="@entry.At.ToString("O")" data-relative>@DemoData.Ago(L, entry.At)</time>
             </li>
         }
     </ul>

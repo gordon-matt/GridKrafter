@@ -9,7 +9,7 @@ public static class DemoBoard
     /// Gets the board as the page defines it, before anyone changes it. People's changes are saved
     /// separately and applied over it, so new widgets added here still show up for them.
     /// </summary>
-    public static string Json { get; } = DashboardJson.Serialize(Create());
+    public static string JsonFor(IStringLocalizer text) => DashboardJson.Serialize(Create(text));
 
     /// <summary>
     /// Registers the catalog. Each kind's content is a partial view fetched by URL or a
@@ -20,8 +20,8 @@ public static class DemoBoard
         .Add(new WidgetDefinition
         {
             Kind = "orders",
-            Name = "Recent orders",
-            Description = "A partial view of the latest orders, fetched again every minute.",
+            Name = GridKrafterDemoStrings.RecentOrders,
+            Description = GridKrafterDemoStrings.MvcOrdersDescription,
             Icon = "cart",
             Color = "blue",
             W = 8,
@@ -35,8 +35,8 @@ public static class DemoBoard
         .Add(new WidgetDefinition
         {
             Kind = "server-load",
-            Name = "Server load",
-            Description = "CPU, memory, disk and network from the server, every five seconds.",
+            Name = GridKrafterDemoStrings.ServerLoad,
+            Description = GridKrafterDemoStrings.MvcServerDescription,
             Icon = "server",
             Color = "green",
             W = 4,
@@ -49,8 +49,8 @@ public static class DemoBoard
         .Add(new WidgetDefinition
         {
             Kind = "activity",
-            Name = "Activity",
-            Description = "What happened lately. Its partial view carries a script that runs on each load.",
+            Name = GridKrafterDemoStrings.Activity,
+            Description = GridKrafterDemoStrings.ActivityDescription,
             Icon = "activity",
             Color = "violet",
             W = 6,
@@ -63,8 +63,8 @@ public static class DemoBoard
         .Add(new WidgetDefinition
         {
             Kind = "note",
-            Name = "Note",
-            Description = "Markup from a template in the view.",
+            Name = GridKrafterDemoStrings.Note,
+            Description = GridKrafterDemoStrings.NoteDescription,
             Icon = "note",
             Color = "amber",
             W = 4,
@@ -75,8 +75,8 @@ public static class DemoBoard
         .Add(new WidgetDefinition
         {
             Kind = "links",
-            Name = "Links",
-            Description = "Useful links, from a template too.",
+            Name = GridKrafterDemoStrings.Links,
+            Description = GridKrafterDemoStrings.MvcLinksDescription,
             Icon = "link",
             Color = "sky",
             W = 4,
@@ -85,38 +85,38 @@ public static class DemoBoard
             Template = "#tpl-links",
         });
 
-    private static DashboardBoard Create() => new()
+    private static DashboardBoard Create(IStringLocalizer text) => new()
     {
         Sections =
         [
-            new() { Id = "overview", Title = "Overview", Icon = "home" },
-            new() { Id = "sales", Title = "Sales", Icon = "cart" },
+            new() { Id = "overview", Title = GridKrafterDemoStrings.Overview, Icon = "home" },
+            new() { Id = "sales", Title = GridKrafterDemoStrings.Sales, Icon = "cart" },
         ],
         Items =
         [
-            Stat("revenue", "Revenue", "$48,200", "+3.2%", "green", 0),
-            Stat("visitors", "Visitors", "12,840", "+8.1%", "blue", 3),
-            Stat("orders-count", "Orders", "1,204", "-2.4%", "orange", 6),
-            Stat("uptime", "Uptime", "99.98%", "+0.02%", "violet", 9),
-            new() { Id = "activity", Kind = "activity", Section = "overview", Title = "Activity", X = 0, Y = 2, W = 8, H = 4 },
+            Stat(text, "revenue", GridKrafterDemoStrings.Revenue, "$48,200", "+3.2%", "green", 0),
+            Stat(text, "visitors", GridKrafterDemoStrings.Visitors, "12,840", "+8.1%", "blue", 3),
+            Stat(text, "orders-count", GridKrafterDemoStrings.Orders, "1,204", "-2.4%", "orange", 6),
+            Stat(text, "uptime", GridKrafterDemoStrings.Uptime, "99.98%", "+0.02%", "violet", 9),
+            new() { Id = "activity", Kind = "activity", Section = "overview", Title = GridKrafterDemoStrings.Activity, X = 0, Y = 2, W = 8, H = 4 },
             new()
             {
                 Id = "load",
                 Kind = "server-load",
                 Section = "overview",
-                Title = "Server load",
+                Title = GridKrafterDemoStrings.ServerLoad,
                 Buttons = WidgetButtons.Refresh | WidgetButtons.Fullscreen | WidgetButtons.Collapse | WidgetButtons.Delete,
                 X = 8,
                 Y = 2,
                 W = 4,
                 H = 4,
             },
-            new() { Id = "orders", Kind = "orders", Section = "sales", Title = "Recent orders", X = 0, Y = 0, W = 8, H = 6 },
+            new() { Id = "orders", Kind = "orders", Section = "sales", Title = GridKrafterDemoStrings.RecentOrders, X = 0, Y = 0, W = 8, H = 6 },
             new()
             {
                 Id = "about",
                 Section = "sales",
-                Title = "How this page works",
+                Title = GridKrafterDemoStrings.HowThisPageWorks,
                 Icon = "info",
                 X = 8,
                 Y = 0,
@@ -129,7 +129,7 @@ public static class DemoBoard
     };
 
     /// <summary>A headline figure whose body is an HTML string: the simplest kind of widget.</summary>
-    private static DashboardItem Stat(string id, string label, string value, string change, string color, int x) => new()
+    private static DashboardItem Stat(IStringLocalizer text, string id, string label, string value, string change, string color, int x) => new()
     {
         Id = id,
         Section = "overview",
@@ -145,9 +145,9 @@ public static class DemoBoard
         MaxH = 3,
         Html = $"""
             <div class="demo-stat">
-                <span class="demo-stat-label">{WebUtility.HtmlEncode(label)}</span>
+                <span class="demo-stat-label">{WebUtility.HtmlEncode((string)text[label])}</span>
                 <strong class="demo-stat-value">{WebUtility.HtmlEncode(value)}</strong>
-                <span class="demo-stat-change {(change.StartsWith('-') ? "demo-down" : "demo-up")}">{WebUtility.HtmlEncode(change)} <span class="gk-muted">vs last week</span></span>
+                <span class="demo-stat-change {(change.StartsWith('-') ? "demo-down" : "demo-up")}">{WebUtility.HtmlEncode(change)} <span class="gk-muted">{WebUtility.HtmlEncode((string)text[GridKrafterDemoStrings.VsLastWeek])}</span></span>
             </div>
             """,
     };

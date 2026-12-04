@@ -71,6 +71,7 @@ a { color: var(--demo-link); }
 }
 .demo-nav nav a:hover { background: var(--demo-active); color: var(--demo-text); }
 .demo-nav nav a.active { background: var(--demo-active); color: var(--demo-link); }
+.demo-lang { max-width: 12rem; margin-inline-start: 8px; }
 
 .demo-main { max-width: 1440px; margin: 0 auto; padding: 20px 28px 48px; }
 

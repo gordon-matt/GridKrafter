@@ -1,18 +1,29 @@
 @inherits WidgetComponentBase
 
-<textarea class="demo-notes" aria-label="Notes" placeholder="Jot something down…" maxlength="4000"
+<textarea class="demo-notes" aria-label="@Context.Get(GridKrafterDemoStrings.Notes)" placeholder="@Context.Get(GridKrafterDemoStrings.NotesPlaceholder)" maxlength="4000"
           @bind="text" @bind:after="SaveAsync"></textarea>
 
 @code {
     private string text = string.Empty;
+    private string stored = string.Empty;
 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        text = Option("text", string.Empty) ?? string.Empty;
+        stored = Option("text", string.Empty) ?? string.Empty;
+        text = Context.Show(stored);
     }
 
-    protected override void OnWidgetChanged() => text = Option("text", text) ?? text;
+    protected override void OnWidgetChanged()
+    {
+        stored = Option("text", stored) ?? stored;
+        text = Context.Show(stored);
+    }
 
-    private Task SaveAsync() => Context?.SetOptionAsync("text", text) ?? Task.CompletedTask;
+    private Task SaveAsync()
+    {
+        string value = text == Context.Show(stored) ? stored : text;
+        stored = value;
+        return Context?.SetOptionAsync("text", value) ?? Task.CompletedTask;
+    }
 }

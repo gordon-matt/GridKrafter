@@ -1,14 +1,14 @@
 @page "/Error"
 @using System.Diagnostics
 
-<PageTitle>Error</PageTitle>
+<PageTitle>@L[GridKrafterDemoStrings.ErrorHeading]</PageTitle>
 
-<h1>Something went wrong</h1>
-<p class="demo-muted">An error occurred while processing your request.</p>
+<h1>@L[GridKrafterDemoStrings.ErrorHeading]</h1>
+<p class="demo-muted">@L[GridKrafterDemoStrings.ErrorBody]</p>
 
 @if (!string.IsNullOrEmpty(RequestId))
 {
-    <p><strong>Request ID:</strong> <code>@RequestId</code></p>
+    <p><strong>@L[GridKrafterDemoStrings.RequestId]</strong> <code>@RequestId</code></p>
 }
 
 @code {

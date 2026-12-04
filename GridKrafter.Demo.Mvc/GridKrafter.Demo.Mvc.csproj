@@ -15,6 +15,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Compile Include="..\GridKrafter.Demo.Blazor\Localization\**\*.cs" LinkBase="Localization" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Content Remove="App_Data\**" />
 		<None Remove="App_Data\**" />
 	</ItemGroup>
@@ -22,7 +26,9 @@
 	<ItemGroup>
 		<Using Include="GridKrafter" />
 		<Using Include="GridKrafter.Components" />
+		<Using Include="GridKrafter.Demo.Localization" />
 		<Using Include="GridKrafter.Demo.Mvc.Models" />
+		<Using Include="Microsoft.Extensions.Localization" />
 		<Using Include="GridKrafter.Demo.Mvc.Services" />
 		<Using Include="GridKrafter.Models" />
 		<Using Include="GridKrafter.Serialization" />

@@ -12,10 +12,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="Ardalis.Result" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<EmbeddedResource Include="Locales\*.json" LogicalName="GridKrafter.Locales.%(Filename)%(Extension)" />
+		<PackageReference Include="Localize.Core" />
 	</ItemGroup>
 
 	<ItemGroup>

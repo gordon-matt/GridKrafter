@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace GridKrafter.Demo.Mvc.Controllers;
 
 /// <summary>The dashboard page.</summary>
-public sealed class HomeController(BoardStore store) : Controller
+public sealed class HomeController(BoardStore store, IStringLocalizer text) : Controller
 {
     private static readonly string[] Themes = [Constants.Themes.Auto, Constants.Themes.Light, Constants.Themes.Dark];
 
@@ -13,7 +13,7 @@ public sealed class HomeController(BoardStore store) : Controller
     /// <returns>The page.</returns>
     [HttpGet("/")]
     public async Task<IActionResult> Index(string? theme, CancellationToken cancellationToken) =>
-        View(new DashboardPage(DemoBoard.Json, await store.LoadAsync(cancellationToken), ThemeOrDefault(theme)));
+        View(new DashboardPage(DemoBoard.JsonFor(text), await store.LoadAsync(cancellationToken), ThemeOrDefault(theme)));
 
     /// <summary>Forgets the saved board and shows the page's own again.</summary>
     /// <param name="theme">The theme to come back to.</param>

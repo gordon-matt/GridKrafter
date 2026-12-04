@@ -80,10 +80,7 @@ public abstract class WidgetComponentBase : ComponentBase, IDisposable
 
     private void Unsubscribe()
     {
-        if (subscribed is not null)
-        {
-            subscribed.Changed -= HandleChanged;
-        }
+        subscribed?.Changed -= HandleChanged;
 
         refreshSubscription?.Dispose();
         refreshSubscription = null;

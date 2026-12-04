@@ -18,6 +18,15 @@ public interface IGridKrafterLocalizer
     /// <param name="languageTag">An IETF tag, or <see langword="null"/> for English.</param>
     /// <returns>The strings.</returns>
     GridKrafterText Resolve(string? languageTag);
+
+    /// <summary>
+    /// Whether <paramref name="text"/> is <paramref name="key"/> or the text any catalog shows for that key.
+    /// A saved board can hold the words from an earlier visit; those still mean the key, so the current language can show them.
+    /// </summary>
+    /// <param name="text">Text from a saved board, or a key.</param>
+    /// <param name="key">The key the host declared.</param>
+    /// <returns><see langword="true"/> when <paramref name="text"/> is that key's text.</returns>
+    bool IsCatalogText(string? text, string? key);
 }
 
 /// <summary>

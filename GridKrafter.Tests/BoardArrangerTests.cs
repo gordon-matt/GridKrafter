@@ -98,10 +98,7 @@ public class BoardArrangerTests
     [InlineData(1099, "medium")]
     [InlineData(640, "medium")]
     [InlineData(320, "small")]
-    public void ForWidth_PicksWidestLayoutThatFits(double width, string expected)
-    {
-        Assert.Equal(expected, DashboardLayout.ForWidth(Layouts, width).Id);
-    }
+    public void ForWidth_PicksWidestLayoutThatFits(double width, string expected) => Assert.Equal(expected, DashboardLayout.ForWidth(Layouts, width).Id);
 
     [Fact]
     public void ForWidth_NarrowerThanEveryLayout_UsesNarrowest()

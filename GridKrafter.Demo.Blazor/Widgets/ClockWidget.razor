@@ -6,7 +6,7 @@
 </div>
 
 @code {
-    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+    private CultureInfo Culture => Context.Dates();
     private PeriodicTimer? timer;
 
     private DateTimeOffset Now => Context?.LocalNow ?? DateTimeOffset.Now;

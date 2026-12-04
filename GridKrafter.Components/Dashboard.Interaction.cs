@@ -8,24 +8,24 @@ public sealed partial class Dashboard
 {
     internal async Task SetWidthAsync(double width)
     {
-        var next = DashboardLayout.ForWidth(layouts, width);
-        if (string.Equals(next.Id, layout.Id, StringComparison.Ordinal))
+        var next = DashboardLayout.ForWidth(AllLayouts, width);
+        if (string.Equals(next.Id, ActiveLayout.Id, StringComparison.Ordinal))
         {
             return;
         }
 
-        layout = next;
+        ActiveLayout = next;
         interaction = null;
-        engine = null;
+        Engine = null;
         revision++;
         Invalidate();
         Render();
-        await OnLayoutChanged.InvokeAsync(layout);
+        await OnLayoutChanged.InvokeAsync(ActiveLayout);
     }
 
     internal bool StartInteraction(string id, bool isResize)
     {
-        if (interaction is not null || board.Find(id) is not { } item || !(isResize ? CanResize(item) : CanMove(item)))
+        if (interaction is not null || Current.Find(id) is not { } item || !(isResize ? CanResize(item) : CanMove(item)))
         {
             return false;
         }
@@ -94,7 +94,7 @@ public sealed partial class Dashboard
 
     internal void ResizeTo(GridRect rect)
     {
-        if (interaction is not { IsResize: true } active || board.Find(active.ItemId) is not { } item)
+        if (interaction is not { IsResize: true } active || Current.Find(active.ItemId) is not { } item)
         {
             return;
         }
@@ -123,7 +123,7 @@ public sealed partial class Dashboard
 
         interaction = null;
         bool crossed = !string.Equals(active.TargetSection, active.SourceSection, StringComparison.Ordinal);
-        if (!commit || board.Find(active.ItemId) is not { } item || (!crossed && ReferenceEquals(active.Preview, active.Snapshot)))
+        if (!commit || Current.Find(active.ItemId) is not { } item || (!crossed && ReferenceEquals(active.Preview, active.Snapshot)))
         {
             // The tab followed the pointer; cancelling puts it back on the section the widget never left.
             if (UsesTabs)
@@ -155,7 +155,7 @@ public sealed partial class Dashboard
 
     internal async Task NudgeAsync(string id, int dx, int dy, bool resize)
     {
-        if (interaction is not null || board.Find(id) is not { } item || !(resize ? CanResize(item) : CanMove(item)))
+        if (interaction is not null || Current.Find(id) is not { } item || !(resize ? CanResize(item) : CanMove(item)))
         {
             return;
         }

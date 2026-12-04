@@ -91,10 +91,7 @@ public class DashboardJsonTests
     [InlineData("not json")]
     [InlineData("null")]
     [InlineData("""{ "items": 5 }""")]
-    public void TryParse_Invalid_ReturnsInvalid(string json)
-    {
-        Assert.False(DashboardJson.TryParse(json).IsSuccess);
-    }
+    public void TryParse_Invalid_ReturnsInvalid(string json) => Assert.False(DashboardJson.TryParse(json).IsSuccess);
 
     [Fact]
     public void TryParseLayouts_SkipsLayoutsWithoutIdOrColumns()

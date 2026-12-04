@@ -8,7 +8,7 @@ public sealed partial class Dashboard
     /// <summary>The board as JSON, for saving somewhere other than local storage.</summary>
     /// <param name="indented">Whether to format it for reading.</param>
     /// <returns>The JSON.</returns>
-    public string ToJson(bool indented = false) => DashboardJson.Serialize(board, indented);
+    public string ToJson(bool indented = false) => DashboardJson.Serialize(Current, indented);
 
     /// <summary>Turns edit mode on or off.</summary>
     /// <param name="editing">Whether to edit.</param>
@@ -16,16 +16,16 @@ public sealed partial class Dashboard
     public async Task SetEditModeAsync(bool editing)
     {
         editing &= !ReadOnly;
-        if (editing == editMode)
+        if (editing == IsEditing)
         {
             return;
         }
 
-        editMode = editing;
+        IsEditing = editing;
         revision++;
         Invalidate();
         Render();
-        await EditModeChanged.InvokeAsync(editMode);
+        await EditModeChanged.InvokeAsync(IsEditing);
     }
 
     /// <summary>Opens the catalog of widgets people can add.</summary>
@@ -60,26 +60,26 @@ public sealed partial class Dashboard
     }
 
     /// <summary>Adds an item. Without a position it takes the first free spot. A collapsed destination section is opened.</summary>
-    /// <param name="item">The item. Its id must be new to the board.</param>
+    /// <param name="item">The item. Its id must be new to the Current.</param>
     /// <returns>A task that completes once the change has been reported.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The id is blank, or the board already has that id.</exception>
     public async Task AddItemAsync(DashboardItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (string.IsNullOrWhiteSpace(item.Id) || board.Find(item.Id) is not null)
+        if (string.IsNullOrWhiteSpace(item.Id) || Current.Find(item.Id) is not null)
         {
             throw new ArgumentException($"The board already has an item '{item.Id}'.", nameof(item));
         }
 
         EnsureSections();
-        item.Section = board.FindSection(item.Section)?.Id ?? Sections[0].Id;
-        if (board.FindSection(item.Section) is { Collapsed: true } section)
+        item.Section = Current.FindSection(item.Section)?.Id ?? Sections[0].Id;
+        if (Current.FindSection(item.Section) is { Collapsed: true } section)
         {
             section.Collapsed = false;
         }
 
-        board.Items.Add(item);
+        Current.Items.Add(item);
         pendingScroll = item.Id;
         await CommitAsync(DashboardChangeKind.Added, item.Id, item.Section);
     }
@@ -89,7 +89,7 @@ public sealed partial class Dashboard
     /// <returns>A task that completes once the change has been reported.</returns>
     public async Task RemoveAsync(string id)
     {
-        if (board.Find(id) is not { } item)
+        if (Current.Find(id) is not { } item)
         {
             return;
         }
@@ -106,7 +106,7 @@ public sealed partial class Dashboard
         }
         else
         {
-            board.Items.Remove(item);
+            Current.Items.Remove(item);
             contexts.Remove(id);
             notified.Remove(id);
             await CommitAsync(DashboardChangeKind.Removed, id, SectionOfItem(item));
@@ -118,7 +118,7 @@ public sealed partial class Dashboard
     /// <returns>A task that completes once the change has been reported.</returns>
     public async Task RestoreAsync(string id)
     {
-        if (board.Find(id) is not { Hidden: true } item)
+        if (Current.Find(id) is not { Hidden: true } item)
         {
             return;
         }
@@ -127,7 +127,7 @@ public sealed partial class Dashboard
         item.Placements = [];
         item.X = null;
         item.Y = null;
-        if (board.FindSection(SectionOfItem(item)) is { Collapsed: true } section)
+        if (Current.FindSection(SectionOfItem(item)) is { Collapsed: true } section)
         {
             section.Collapsed = false;
         }
@@ -142,16 +142,16 @@ public sealed partial class Dashboard
     public async Task<bool> ResetAsync(bool confirmFirst = true)
     {
         if (confirmFirst && confirm is not null
-            && !await confirm.ShowAsync(text["dashboard.resetTitle"], text["dashboard.resetMessage"], text["dialog.reset"], isDestructive: true))
+            && !await confirm.ShowAsync(Text[GridKrafterStrings.Dashboard.ResetTitle], Text[GridKrafterStrings.Dashboard.ResetMessage], Text[GridKrafterStrings.Dialog.Reset], isDestructive: true))
         {
             return false;
         }
 
         var fresh = DashboardJson.Clone(initialBoard);
-        board.Sections = fresh.Sections;
-        board.Items = fresh.Items;
+        Current.Sections = fresh.Sections;
+        Current.Items = fresh.Items;
         ApplyDeclarations();
-        board.Tidy();
+        Current.Tidy();
         fullscreenId = null;
         interaction = null;
         contexts.Clear();
@@ -178,15 +178,15 @@ public sealed partial class Dashboard
     public async Task<DashboardSection> AddSectionAsync(string? title = null)
     {
         EnsureSections();
-        var section = new DashboardSection { Id = NewId("section"), Title = title ?? text["section.untitled"] };
-        board.Sections.Add(section);
+        var section = new DashboardSection { Id = NewId("section"), Title = title ?? Text[GridKrafterStrings.Section.Untitled] };
+        Current.Sections.Add(section);
         await CommitAsync(DashboardChangeKind.SectionAdded, sectionId: section.Id);
         return section;
     }
 
     internal async Task RenameSectionAsync(string id, string? title)
     {
-        if (board.FindSection(id) is { } section && !string.Equals(section.Title, title, StringComparison.Ordinal))
+        if (Current.FindSection(id) is { } section && !string.Equals(section.Title, title, StringComparison.Ordinal))
         {
             section.Title = title;
             await CommitAsync(DashboardChangeKind.SectionChanged, sectionId: id);
@@ -230,7 +230,7 @@ public sealed partial class Dashboard
 
     internal async Task ToggleSectionAsync(string id)
     {
-        if (board.FindSection(id) is { Collapsible: true } section)
+        if (Current.FindSection(id) is { Collapsible: true } section)
         {
             section.Collapsed = !section.Collapsed;
             await CommitAsync(DashboardChangeKind.SectionChanged, sectionId: id);
@@ -239,37 +239,37 @@ public sealed partial class Dashboard
 
     internal async Task MoveSectionAsync(string id, int offset)
     {
-        int index = board.Sections.FindIndex(s => string.Equals(s.Id, id, StringComparison.Ordinal));
+        int index = Current.Sections.FindIndex(s => string.Equals(s.Id, id, StringComparison.Ordinal));
         int target = index + offset;
-        if (index < 0 || target < 0 || target >= board.Sections.Count)
+        if (index < 0 || target < 0 || target >= Current.Sections.Count)
         {
             return;
         }
 
-        (board.Sections[index], board.Sections[target]) = (board.Sections[target], board.Sections[index]);
+        (Current.Sections[index], Current.Sections[target]) = (Current.Sections[target], Current.Sections[index]);
         await CommitAsync(DashboardChangeKind.SectionChanged, sectionId: id);
     }
 
     internal async Task RemoveSectionAsync(string id)
     {
-        int index = board.Sections.FindIndex(s => string.Equals(s.Id, id, StringComparison.Ordinal));
-        if (index < 0 || board.Sections.Count < 2)
+        int index = Current.Sections.FindIndex(s => string.Equals(s.Id, id, StringComparison.Ordinal));
+        if (index < 0 || Current.Sections.Count < 2)
         {
             return;
         }
 
-        var section = board.Sections[index];
-        var items = board.Items.Where(i => string.Equals(SectionOfItem(i), id, StringComparison.Ordinal)).ToList();
+        var section = Current.Sections[index];
+        var items = Current.Items.Where(i => string.Equals(SectionOfItem(i), id, StringComparison.Ordinal)).ToList();
         if (confirm is not null && !await confirm.ShowAsync(
-            text.Format("section.deleteTitle", SectionLabel(section)),
-            text["section.deleteMessage"],
-            text["dialog.delete"],
+            Text.Format(GridKrafterStrings.Section.DeleteTitle, SectionLabel(section)),
+            Text[GridKrafterStrings.Section.DeleteMessage],
+            Text[GridKrafterStrings.Dialog.Delete],
             isDestructive: true))
         {
             return;
         }
 
-        string neighbour = board.Sections[index > 0 ? index - 1 : 1].Id;
+        string neighbour = Current.Sections[index > 0 ? index - 1 : 1].Id;
         foreach (var item in items)
         {
             item.Section = neighbour;
@@ -278,20 +278,20 @@ public sealed partial class Dashboard
             item.Y = null;
         }
 
-        board.Sections.RemoveAt(index);
+        Current.Sections.RemoveAt(index);
         await CommitAsync(DashboardChangeKind.SectionRemoved, sectionId: id);
     }
 
     internal bool IsAdded(string kind) =>
-        board.Items.Exists(i => string.Equals(i.Kind, kind, StringComparison.Ordinal) && !i.Hidden);
+        Current.Items.Exists(i => string.Equals(i.Kind, kind, StringComparison.Ordinal) && !i.Hidden);
 
     private static string NewId(string prefix) => $"{prefix}-{Guid.NewGuid():N}"[..(prefix.Length + 9)];
 
     private void EnsureSections()
     {
-        if (board.Sections.Count == 0)
+        if (Current.Sections.Count == 0)
         {
-            board.Sections.Add(implicitSection);
+            Current.Sections.Add(implicitSection);
         }
     }
 
@@ -304,7 +304,7 @@ public sealed partial class Dashboard
 
     private async Task SetCollapsedAsync(string id, bool collapsed)
     {
-        if (board.Find(id) is { } item && item.Collapsed != collapsed)
+        if (Current.Find(id) is { } item && item.Collapsed != collapsed)
         {
             item.Collapsed = collapsed;
             Touch(id);
@@ -345,7 +345,7 @@ public sealed partial class Dashboard
 
     private async Task SetTitleAsync(string id, string? title)
     {
-        if (board.Find(id) is { } item && !string.Equals(item.Title, title, StringComparison.Ordinal))
+        if (Current.Find(id) is { } item && !string.Equals(item.Title, title, StringComparison.Ordinal))
         {
             item.Title = title;
             Touch(id);
@@ -355,7 +355,7 @@ public sealed partial class Dashboard
 
     private async Task SetColorAsync(string id, string? color)
     {
-        if (board.Find(id) is { } item && !string.Equals(item.Color, color, StringComparison.Ordinal))
+        if (Current.Find(id) is { } item && !string.Equals(item.Color, color, StringComparison.Ordinal))
         {
             item.Color = color;
             Touch(id);
@@ -382,7 +382,7 @@ public sealed partial class Dashboard
     private async Task SetOptionAsync(string id, string key, JsonNode? value)
     {
         // Content that writes its settings back whenever it renders would otherwise never settle.
-        if (board.Find(id) is not { } item || string.IsNullOrEmpty(key) || JsonNode.DeepEquals(item.Options?[key], value))
+        if (Current.Find(id) is not { } item || string.IsNullOrEmpty(key) || JsonNode.DeepEquals(item.Options?[key], value))
         {
             return;
         }
@@ -408,7 +408,7 @@ public sealed partial class Dashboard
 
     private async Task RefreshItemAsync(string id)
     {
-        if (board.Find(id) is not { } item || !contexts.TryGetValue(id, out var context))
+        if (Current.Find(id) is not { } item || !contexts.TryGetValue(id, out var context))
         {
             return;
         }
@@ -435,7 +435,7 @@ public sealed partial class Dashboard
         {
             try
             {
-                await Interop.SaveAsync(StorageKey, DashboardJson.Serialize(board));
+                await Interop.SaveAsync(StorageKey, DashboardJson.Serialize(Current));
             }
             catch (JSException)
             {
@@ -443,7 +443,7 @@ public sealed partial class Dashboard
             }
         }
 
-        await BoardChanged.InvokeAsync(board);
-        await OnChanged.InvokeAsync(new DashboardChange(kind, itemId, sectionId, layout.Id, board));
+        await BoardChanged.InvokeAsync(Current);
+        await OnChanged.InvokeAsync(new DashboardChange(kind, itemId, sectionId, ActiveLayout.Id, Current));
     }
 }

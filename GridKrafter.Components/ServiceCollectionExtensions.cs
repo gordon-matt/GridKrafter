@@ -1,3 +1,4 @@
+using Localize;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -33,6 +34,7 @@ public static class ComponentsServiceCollectionExtensions
         /// <returns>The services, for chaining.</returns>
         public IServiceCollection AddGridKrafter(Action<GridKrafterOptions>? configure = null)
         {
+            services.AddLocalize(isLibrary: true);
             var options = new GridKrafterOptions();
             configure?.Invoke(options);
             services.TryAddSingleton<IGridKrafterLocalizer>(new GridKrafterLocaleCatalog(options.Localization));

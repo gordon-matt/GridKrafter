@@ -7,11 +7,11 @@
             <component type="typeof(Icon)" render-mode="Static" param-Name="@meter.Icon" param-Class='"gk-muted"' />
             <div class="demo-meter">
                 <div class="demo-meter-label">
-                    <span>@meter.Name</span>
+                    <span>@L[DemoData.MeterKey(meter.Name)]</span>
                     <span class="gk-muted">@meter.Value%</span>
                 </div>
                 <div class="gk-progress @DemoData.ToneOf(meter.Value)" style="--gk-value: @(meter.Value)%"
-                     role="progressbar" aria-label="@meter.Name" aria-valuenow="@meter.Value" aria-valuemin="0" aria-valuemax="100">
+                     role="progressbar" aria-label="@L[DemoData.MeterKey(meter.Name)]" aria-valuenow="@meter.Value" aria-valuemin="0" aria-valuemax="100">
                     <span></span>
                 </div>
             </div>

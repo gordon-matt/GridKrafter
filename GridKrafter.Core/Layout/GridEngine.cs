@@ -69,14 +69,14 @@ public sealed class GridEngine
     /// <returns>The same nodes, in the same order, laid out validly.</returns>
     public IReadOnlyList<GridNode> Normalize(IEnumerable<GridNode> nodes)
     {
-        IReadOnlyList<GridNode> list = nodes as IReadOnlyList<GridNode> ?? [.. nodes];
+        var list = nodes as IReadOnlyList<GridNode> ?? [.. nodes];
         var rects = new GridRect[list.Count];
         for (int i = 0; i < list.Count; i++)
         {
             rects[i] = Clamp(list[i], list[i].Rect);
         }
 
-        var locked = Locks(list);
+        bool[] locked = Locks(list);
         Settle(rects, locked, ReadingOrder(rects));
         if (Compaction == GridCompaction.Vertical)
         {
@@ -115,7 +115,7 @@ public sealed class GridEngine
         }
 
         var rects = Rects(nodes);
-        var locked = Locks(nodes);
+        bool[] locked = Locks(nodes);
         rects[index] = target = BelowLocked(rects, locked, index, target);
 
         var colliders = Colliders(rects, locked, index);
@@ -134,7 +134,7 @@ public sealed class GridEngine
             }
         }
 
-        var isFixed = (bool[])locked.Clone();
+        bool[] isFixed = (bool[])locked.Clone();
         isFixed[index] = true;
         Settle(rects, isFixed, ReadingOrder(rects));
         if (Compaction == GridCompaction.Vertical)
@@ -203,7 +203,7 @@ public sealed class GridEngine
         }
 
         var rects = Rects(nodes);
-        var locked = Locks(nodes);
+        bool[] locked = Locks(nodes);
         for (int i = 0; i < rects.Length; i++)
         {
             if (locked[i] && i != index && rects[i].Intersects(target))
@@ -213,7 +213,7 @@ public sealed class GridEngine
         }
 
         rects[index] = target;
-        var isFixed = (bool[])locked.Clone();
+        bool[] isFixed = (bool[])locked.Clone();
         isFixed[index] = true;
         Settle(rects, isFixed, ReadingOrder(rects));
         if (Compaction == GridCompaction.Vertical)
@@ -232,11 +232,11 @@ public sealed class GridEngine
     {
         List<GridNode> list = [.. nodes, node];
         var rects = Rects(list);
-        var locked = Locks(list);
+        bool[] locked = Locks(list);
         int index = list.Count - 1;
         rects[index] = BelowLocked(rects, locked, index, Clamp(node, node.Rect));
 
-        var isFixed = (bool[])locked.Clone();
+        bool[] isFixed = (bool[])locked.Clone();
         isFixed[index] = true;
         Settle(rects, isFixed, ReadingOrder(rects));
         if (Compaction == GridCompaction.Vertical)
@@ -361,7 +361,7 @@ public sealed class GridEngine
 
     private static bool[] Locks(IReadOnlyList<GridNode> nodes)
     {
-        var locked = new bool[nodes.Count];
+        bool[] locked = new bool[nodes.Count];
         for (int i = 0; i < nodes.Count; i++)
         {
             locked[i] = nodes[i].Locked;

@@ -6,49 +6,49 @@
             <label class="gk-switch">
                 <input type="checkbox" role="switch" checked="@BoolValue" @onchange="e => SetAsync(JsonValue.Create(e.Value is true))" />
                 <span class="gk-switch-track" aria-hidden="true"></span>
-                <span>@Label</span>
+                <span>@Text.Display(Label)</span>
             </label>
             break;
 
         case WidgetOptionType.TextArea:
-            <label class="gk-field-label" for="@fieldId">@Label</label>
+            <label class="gk-field-label" for="@fieldId">@Text.Display(Label)</label>
             <textarea id="@fieldId" class="gk-input" rows="4" placeholder="@Option.Placeholder"
                       @bind:get="StringValue" @bind:set="SetStringAsync" @bind:event="oninput"></textarea>
             break;
 
         case WidgetOptionType.Number:
-            <label class="gk-field-label" for="@fieldId">@Label</label>
+            <label class="gk-field-label" for="@fieldId">@Text.Display(Label)</label>
             <input id="@fieldId" class="gk-input" type="number" min="@Number(Option.Min)" max="@Number(Option.Max)" step="@Number(Option.Step)"
                    value="@Number(NumberValue)" @onchange="e => SetNumberAsync(e.Value)" />
             break;
 
         case WidgetOptionType.Range:
-            <label class="gk-field-label" for="@fieldId">@Label <output class="gk-muted">@Number(NumberValue)</output></label>
+            <label class="gk-field-label" for="@fieldId">@Text.Display(Label) <output class="gk-muted">@Number(NumberValue)</output></label>
             <input id="@fieldId" class="gk-range" type="range" min="@Number(Option.Min ?? 0)" max="@Number(Option.Max ?? 100)" step="@Number(Option.Step ?? 1)"
                    value="@Number(NumberValue)" @oninput="e => SetNumberAsync(e.Value)" />
             break;
 
         case WidgetOptionType.Select:
-            <label class="gk-field-label" for="@fieldId">@Label</label>
+            <label class="gk-field-label" for="@fieldId">@Text.Display(Label)</label>
             <select id="@fieldId" class="gk-input" @onchange="e => SetStringAsync(e.Value?.ToString())">
                 @if (!Option.Choices.Exists(c => c.Value == StringValue))
                 {
-                    <option value="" selected>@Text["options.choose"]</option>
+                    <option value="" selected>@Text[GridKrafterStrings.Options.Choose]</option>
                 }
                 @foreach (var choice in Option.Choices)
                 {
-                    <option value="@choice.Value" selected="@(choice.Value == StringValue)">@choice.Label</option>
+                    <option value="@choice.Value" selected="@(choice.Value == StringValue)">@Text.Display(choice.Label)</option>
                 }
             </select>
             break;
 
         case WidgetOptionType.Color:
-            <label class="gk-field-label" for="@fieldId">@Label</label>
+            <label class="gk-field-label" for="@fieldId">@Text.Display(Label)</label>
             <input id="@fieldId" class="gk-color-input" type="color" value="@StringValue" @onchange="e => SetStringAsync(e.Value?.ToString())" />
             break;
 
         default:
-            <label class="gk-field-label" for="@fieldId">@Label</label>
+            <label class="gk-field-label" for="@fieldId">@Text.Display(Label)</label>
             <input id="@fieldId" class="gk-input" type="text" placeholder="@Option.Placeholder"
                    @bind:get="StringValue" @bind:set="SetStringAsync" @bind:event="oninput" />
             break;

@@ -1,11 +1,11 @@
 @inherits WidgetComponentBase
 
 <WidgetToolbar>
-    <button type="button" class="gk-icon-button" aria-label="Previous month" @onclick="() => month = month.AddMonths(-1)">
+    <button type="button" class="gk-icon-button" aria-label="@Context.Get(GridKrafterDemoStrings.PreviousMonth)" @onclick="() => month = month.AddMonths(-1)">
         <Icon Name="chevron-right" Class="demo-flip" />
     </button>
-    <button type="button" class="gk-button gk-button-small gk-button-ghost" @onclick="() => month = FirstOfMonth(Today)">Today</button>
-    <button type="button" class="gk-icon-button" aria-label="Next month" @onclick="() => month = month.AddMonths(1)">
+    <button type="button" class="gk-button gk-button-small gk-button-ghost" @onclick="() => month = FirstOfMonth(Today)">@Context.Get(GridKrafterDemoStrings.Today)</button>
+    <button type="button" class="gk-icon-button" aria-label="@Context.Get(GridKrafterDemoStrings.NextMonth)" @onclick="() => month = month.AddMonths(1)">
         <Icon Name="chevron-right" />
     </button>
 </WidgetToolbar>
@@ -27,7 +27,7 @@
 </div>
 
 @code {
-    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+    private CultureInfo Culture => Context.Dates();
     private DateOnly month;
 
     private DateOnly Today => DateOnly.FromDateTime((Context?.LocalNow ?? DateTimeOffset.Now).DateTime);

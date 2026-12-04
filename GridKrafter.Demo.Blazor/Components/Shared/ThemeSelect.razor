@@ -1,5 +1,5 @@
 <label class="demo-theme">
-    <span>Theme</span>
+    <span>@L[GridKrafterDemoStrings.Theme]</span>
     <select value="@Theme" @onchange="e => ThemeChanged.InvokeAsync(e.Value?.ToString() ?? Constants.Themes.Auto)">
         @foreach (var (value, label) in Choices)
         {
@@ -9,11 +9,11 @@
 </label>
 
 @code {
-    private static readonly (string Value, string Label)[] Defaults =
+    private (string Value, string Label)[] Defaults =>
     [
-        (Constants.Themes.Auto, "Auto"),
-        (Constants.Themes.Light, "Light"),
-        (Constants.Themes.Dark, "Dark"),
+        (Constants.Themes.Auto, L[GridKrafterDemoStrings.Auto]),
+        (Constants.Themes.Light, L[GridKrafterDemoStrings.Light]),
+        (Constants.Themes.Dark, L[GridKrafterDemoStrings.Dark]),
     ];
 
     /// <summary>

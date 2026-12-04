@@ -1,10 +1,10 @@
 @inherits WidgetComponentBase
 
 <WidgetToolbar>
-    <div class="gk-tabs" role="tablist" aria-label="Range">
-        @foreach (var (value, label) in Ranges)
+    <div class="gk-tabs" role="tablist" aria-label="@Context.Get(GridKrafterDemoStrings.Range)">
+        @foreach (var value in RangeValues)
         {
-            <button type="button" role="tab" aria-selected="@(Range == value ? "true" : "false")" @onclick="() => SetRangeAsync(value)">@label</button>
+            <button type="button" role="tab" aria-selected="@(Range == value ? "true" : "false")" @onclick="() => SetRangeAsync(value)">@RangeLabel(value)</button>
         }
     </div>
 </WidgetToolbar>
@@ -12,19 +12,19 @@
 <div class="demo-chart">
     <div class="demo-chart-totals">
         <div>
-            <span class="gk-muted gk-small">Revenue</span>
+            <span class="gk-muted gk-small">@Context.Get(GridKrafterDemoStrings.Revenue)</span>
             <strong>@Points.Sum(p => p.Revenue).ToString("C0", Culture)</strong>
         </div>
         @if (ShowOrders)
         {
             <div>
-                <span class="gk-muted gk-small">Orders</span>
+                <span class="gk-muted gk-small">@Context.Get(GridKrafterDemoStrings.Orders)</span>
                 <strong>@Points.Sum(p => p.Orders).ToString("N0", Culture)</strong>
             </div>
         }
     </div>
     <div class="demo-chart-plot">
-        <svg viewBox="0 0 @Number(Points.Length * 10) 100" preserveAspectRatio="none" role="img" aria-label="Revenue by @Range">
+        <svg viewBox="0 0 @Number(Points.Length * 10) 100" preserveAspectRatio="none" role="img" aria-label="@Context.Get(GridKrafterDemoStrings.Revenue)">
             @for (int i = 0; i < Points.Length; i++)
             {
                 var point = Points[i];
@@ -49,10 +49,17 @@
 
 @code {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-US");
-    private static readonly (string Value, string Label)[] Ranges = [("week", "Week"), ("month", "Month"), ("year", "Year")];
+    private static readonly string[] RangeValues = ["week", "month", "year"];
+
+    private string RangeLabel(string value) => value switch
+    {
+        "month" => Context.Get(GridKrafterDemoStrings.Month),
+        "year" => Context.Get(GridKrafterDemoStrings.Year),
+        _ => Context.Get(GridKrafterDemoStrings.Week),
+    };
 
     private int seed = Environment.TickCount;
-    private (string Range, int Seed) cachedFor;
+    private (string Range, int Seed, string Culture) cachedFor;
     private ChartPoint[] points = [];
 
     private string Range => Option("range", "week") ?? "week";
@@ -67,9 +74,10 @@
     {
         get
         {
-            if (cachedFor != (Range, seed))
+            string culture = Context.Dates().Name;
+            if (cachedFor != (Range, seed, culture))
             {
-                cachedFor = (Range, seed);
+                cachedFor = (Range, seed, culture);
                 points = Generate(Range, seed);
             }
 
@@ -96,14 +104,15 @@
 
     private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
-    private static ChartPoint[] Generate(string range, int seed)
+    private ChartPoint[] Generate(string range, int seed)
     {
         var random = new Random(HashCode.Combine(range, seed));
+        var culture = Context.Dates();
         string[] labels = range switch
         {
-            "year" => ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-            "month" => ["Wk 1", "Wk 2", "Wk 3", "Wk 4"],
-            _ => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+            "year" => culture.DateTimeFormat.AbbreviatedMonthNames[..12],
+            "month" => ["1", "2", "3", "4"],
+            _ => [.. Enumerable.Range(0, 7).Select(i => culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)(((int)DayOfWeek.Monday + i) % 7)))],
         };
         double scale = range switch { "year" => 120_000, "month" => 32_000, _ => 6_000 };
         return [.. labels.Select(label =>

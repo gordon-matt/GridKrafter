@@ -1,15 +1,15 @@
 <section class="demo-log" aria-live="polite">
-    <h2>Events</h2>
+    <h2>@L[GridKrafterDemoStrings.Events]</h2>
     @if (entries.Count == 0)
     {
-        <p class="demo-muted">Move, resize, collapse or edit a widget and it shows up here.</p>
+        <p class="demo-muted">@L[GridKrafterDemoStrings.EventsEmpty]</p>
     }
     else
     {
         <ol>
             @foreach (var entry in entries)
             {
-                <li><time>@entry.At.ToString("HH:mm:ss", CultureInfo.InvariantCulture)</time> <code>@entry.Kind</code> @entry.Detail</li>
+                <li><time>@entry.At.ToString("HH:mm:ss", CultureInfo.InvariantCulture)</time> <code>@Label(entry.Kind)</code> @entry.Detail</li>
             }
         </ol>
     }
@@ -36,7 +36,29 @@
     /// <summary>Adds a dashboard change.</summary>
     /// <param name="change">The change.</param>
     public void Add(DashboardChange change) =>
-        Add(change.Kind.ToString(), string.Join(" · ", new[] { change.ItemId, change.SectionId, change.Layout }.Where(s => !string.IsNullOrEmpty(s))));
+        Add(KindOf(change.Kind), string.Join(" · ", new[] { change.ItemId, change.SectionId, change.Layout }.Where(s => !string.IsNullOrEmpty(s))));
+
+    private string Label(string kind) => kind.StartsWith(GridKrafterDemoStrings.Prefix, StringComparison.Ordinal) ? L[kind] : kind;
+
+    private static string KindOf(DashboardChangeKind kind) => kind switch
+    {
+        DashboardChangeKind.Moved => GridKrafterDemoStrings.ChangeMoved,
+        DashboardChangeKind.Resized => GridKrafterDemoStrings.ChangeResized,
+        DashboardChangeKind.Collapsed => GridKrafterDemoStrings.ChangeCollapsed,
+        DashboardChangeKind.Expanded => GridKrafterDemoStrings.ChangeExpanded,
+        DashboardChangeKind.Retitled => GridKrafterDemoStrings.ChangeRetitled,
+        DashboardChangeKind.Recolored => GridKrafterDemoStrings.ChangeRecolored,
+        DashboardChangeKind.Removed => GridKrafterDemoStrings.ChangeRemoved,
+        DashboardChangeKind.Hidden => GridKrafterDemoStrings.ChangeHidden,
+        DashboardChangeKind.Restored => GridKrafterDemoStrings.ChangeRestored,
+        DashboardChangeKind.Added => GridKrafterDemoStrings.ChangeAdded,
+        DashboardChangeKind.Options => GridKrafterDemoStrings.ChangeOptions,
+        DashboardChangeKind.SectionAdded => GridKrafterDemoStrings.ChangeSectionAdded,
+        DashboardChangeKind.SectionRemoved => GridKrafterDemoStrings.ChangeSectionRemoved,
+        DashboardChangeKind.SectionChanged => GridKrafterDemoStrings.ChangeSectionChanged,
+        DashboardChangeKind.Reset => GridKrafterDemoStrings.ChangeReset,
+        _ => kind.ToString(),
+    };
 
     private sealed record Entry(DateTime At, string Kind, string? Detail);
 }

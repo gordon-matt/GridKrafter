@@ -62,6 +62,7 @@ a { color: var(--demo-link); }
 }
 .demo-brand img { height: 34px; width: auto; display: block; }
 .demo-brand span { font-weight: 500; color: var(--demo-muted); font-size: 13px; }
+.demo-lang { max-width: 12rem; margin-inline-start: auto; }
 
 .demo-main { max-width: 1440px; margin: 0 auto; padding: 20px 28px 48px; }
 

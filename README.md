@@ -139,7 +139,7 @@ The setting becomes part of the board, so it comes back in `gk-changed` and is s
 
 ## Languages
 
-English, German, Spanish, French, Brazilian Portuguese, Simplified Chinese and Arabic (right to left) are built in. `AddGridKrafter(o => o.Localization.Directory = "Locales")` loads extra `{tag}.json` files, which override the built-in strings key by key.
+The dashboard ships language packs for 25 cultures. Keys are Pascal case, such as `Widget.Collapse` (`GridKrafter/Widget.Collapse`). A host that calls `AddLocalize()` can override them. `AddGridKrafter(o => o.Localization.Directory = "Locales")` still loads extra `{tag}.json` files, which override the built-in strings key by key. The demos keep their own copy in `GridKrafter/Demo.*` keys, separate from the library catalog.
 
 ## Credit
 

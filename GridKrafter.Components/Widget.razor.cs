@@ -26,7 +26,6 @@ public sealed partial class Widget : IAsyncDisposable
     private bool? appliedFullscreen;
     private string? editedTitle;
     private string? appliedTitle;
-    private string? pickedColor;
     private bool hasPickedColor;
     private string? appliedColor;
 
@@ -221,7 +220,9 @@ public sealed partial class Widget : IAsyncDisposable
 
     private string CurrentTitle => editedTitle ?? Title ?? string.Empty;
 
-    private string? CurrentColor => hasPickedColor ? pickedColor : Color;
+    private string ShownTitle => text.Display(CurrentTitle);
+
+    private string? CurrentColor { get => hasPickedColor ? field : Color; set; }
 
     private bool CanRefresh => Has(WidgetButtons.Refresh) || RefreshInterval > 0;
 
@@ -553,7 +554,7 @@ public sealed partial class Widget : IAsyncDisposable
 
     private async Task PickColorAsync(string? color)
     {
-        pickedColor = color;
+        CurrentColor = color;
         hasPickedColor = true;
         paletteOpen = false;
         if (IsStandalone)
@@ -562,6 +563,18 @@ public sealed partial class Widget : IAsyncDisposable
         }
 
         await ColorChanged.InvokeAsync(color);
+    }
+
+    private Task SetShownTitleAsync(string? title)
+    {
+        string next = title ?? string.Empty;
+        string stored = editedTitle ?? Title ?? string.Empty;
+        if (string.Equals(next, text.Display(stored), StringComparison.Ordinal))
+        {
+            next = stored;
+        }
+
+        return SetTitleAsync(next);
     }
 
     private async Task SetTitleAsync(string? title)
@@ -580,11 +593,11 @@ public sealed partial class Widget : IAsyncDisposable
         paletteOpen = false;
         if (ConfirmDelete && confirm is not null)
         {
-            string name = string.IsNullOrWhiteSpace(CurrentTitle) ? text["widget.untitled"] : CurrentTitle;
+            string name = string.IsNullOrWhiteSpace(CurrentTitle) ? text[GridKrafterStrings.Widget.Untitled] : text.Display(CurrentTitle);
             bool confirmed = await confirm.ShowAsync(
-                text.Format("widget.deleteTitle", name),
-                DeleteMessage ?? text["widget.deleteMessage"],
-                text["dialog.delete"],
+                text.Format(GridKrafterStrings.Widget.DeleteTitle, name),
+                DeleteMessage ?? text[GridKrafterStrings.Widget.DeleteMessage],
+                text[GridKrafterStrings.Dialog.Delete],
                 isDestructive: true);
             if (!confirmed)
             {

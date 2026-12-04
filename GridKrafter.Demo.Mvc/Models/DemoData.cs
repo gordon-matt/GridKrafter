@@ -62,30 +62,50 @@ public static class DemoData
 
     /// <summary>What happened lately, newest first.</summary>
     /// <returns>The entries.</returns>
-    public static IReadOnlyList<ActivityEntry> Activity()
+    public static IReadOnlyList<ActivityEntry> Activity(IStringLocalizer text)
     {
         var now = DateTimeOffset.UtcNow;
         var latest = RecentOrders(1)[0];
         return
         [
-            new("cart", "green", $"New order #{latest.Number} from {latest.Customer}", latest.Placed),
-            new("users", "blue", "Liam Chen joined the team", now.AddMinutes(-9)),
-            new("alert", "red", "Disk usage passed 80% on db-02", now.AddMinutes(-16)),
-            new("message", "violet", "Mia commented on the release notes", now.AddMinutes(-23)),
-            new("zap", "amber", "Deployed version 4.12.1", now.AddHours(-2)),
+            new("cart", "green", text[GridKrafterDemoStrings.NewOrder, latest.Number, latest.Customer], latest.Placed),
+            new("users", "blue", text[GridKrafterDemoStrings.JoinedTeam, "Liam Chen"], now.AddMinutes(-9)),
+            new("alert", "red", text[GridKrafterDemoStrings.DiskUsage], now.AddMinutes(-16)),
+            new("message", "violet", text[GridKrafterDemoStrings.Commented, "Mia"], now.AddMinutes(-23)),
+            new("zap", "amber", text[GridKrafterDemoStrings.Deployed, "4.12.1"], now.AddHours(-2)),
         ];
     }
 
     /// <summary>A short, culture-neutral age, such as <c>5 min ago</c>.</summary>
     /// <param name="at">When it happened.</param>
     /// <returns>The age.</returns>
-    public static string Ago(DateTimeOffset at)
+    public static string Ago(IStringLocalizer text, DateTimeOffset at)
     {
         var age = DateTimeOffset.UtcNow - at;
-        return age.TotalMinutes < 1 ? "just now"
-            : age.TotalHours < 1 ? $"{(int)age.TotalMinutes} min ago"
-            : $"{(int)age.TotalHours} h ago";
+        return age.TotalMinutes < 1 ? text[GridKrafterDemoStrings.JustNow]
+            : age.TotalHours < 1 ? text[GridKrafterDemoStrings.MinutesAgo, (int)age.TotalMinutes]
+            : text[GridKrafterDemoStrings.HoursAgo, (int)age.TotalHours];
     }
+
+    /// <summary>The catalog key for an order status.</summary>
+    public static string StatusKey(string status) => status switch
+    {
+        "Pending" => GridKrafterDemoStrings.Pending,
+        "Shipped" => GridKrafterDemoStrings.Shipped,
+        "Delivered" => GridKrafterDemoStrings.Delivered,
+        "Refunded" => GridKrafterDemoStrings.Refunded,
+        _ => status,
+    };
+
+    /// <summary>The catalog key for a meter name.</summary>
+    public static string MeterKey(string name) => name switch
+    {
+        "CPU" => GridKrafterDemoStrings.Cpu,
+        "Memory" => GridKrafterDemoStrings.Memory,
+        "Disk" => GridKrafterDemoStrings.Disk,
+        "Network" => GridKrafterDemoStrings.Network,
+        _ => name,
+    };
 
     /// <summary>The badge colour for an order status.</summary>
     /// <param name="status">The status.</param>

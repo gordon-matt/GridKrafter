@@ -6,12 +6,12 @@
         <span class="demo-stat-icon"><Icon Name="@icon" /></span>
     }
     <div class="demo-stat-text">
-        <span class="demo-stat-label">@Option("label", "Revenue")</span>
+        <span class="demo-stat-label">@Context.Show(Option("label", GridKrafterDemoStrings.Revenue))</span>
         <strong class="demo-stat-value">@Option("value", "$48,200")</strong>
         <span class="demo-stat-change @(Change >= 0 ? "demo-up" : "demo-down")">
             <Icon Name="@(Change >= 0 ? "trending-up" : "trending-down")" />
             @Change.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture)%
-            <span class="gk-muted">vs last week</span>
+            <span class="gk-muted">@Context.Get(GridKrafterDemoStrings.VsLastWeek)</span>
         </span>
     </div>
 </div>

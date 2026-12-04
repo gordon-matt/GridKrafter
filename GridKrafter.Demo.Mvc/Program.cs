@@ -21,9 +21,11 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseRequestLocalization(DemoCultures.Options());
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapEmbeddedContent(typeof(Dashboard).Assembly);
+app.MapDemoCulture();
 app.MapControllers();
 app.MapBlazorHub();
 app.Run();

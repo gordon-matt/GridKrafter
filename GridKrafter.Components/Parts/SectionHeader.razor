@@ -3,8 +3,8 @@
     @if (ShowTitle && !Owner.UsesTabs && Section.Collapsible)
     {
         <button type="button" class="gk-icon-button gk-section-toggle" aria-expanded="@(Section.Collapsed ? "false" : "true")"
-                title="@(Section.Collapsed ? Text["section.expand"] : Text["section.collapse"])"
-                aria-label="@(Section.Collapsed ? Text["section.expand"] : Text["section.collapse"])"
+                title="@(Section.Collapsed ? Text[GridKrafterStrings.Section.Expand] : Text[GridKrafterStrings.Section.Collapse])"
+                aria-label="@(Section.Collapsed ? Text[GridKrafterStrings.Section.Expand] : Text[GridKrafterStrings.Section.Collapse])"
                 @onclick="() => Owner.ToggleSectionAsync(Section.Id)">
             <Icon Name="chevron-down" Class="gk-section-chevron" />
         </button>
@@ -17,44 +17,44 @@
     {
         @if (Editing)
         {
-            <input class="gk-input gk-section-title-input" type="text" value="@Section.Title" placeholder="@Text["section.untitled"]"
-                   aria-label="@Text["section.title"]" @onchange="RenameAsync" />
+            <input class="gk-input gk-section-title-input" type="text" value="@Text.Display(Section.Title)" placeholder="@Text[GridKrafterStrings.Section.Untitled]"
+                   aria-label="@Text[GridKrafterStrings.Section.Title]" @onchange="RenameAsync" />
         }
         else
         {
-            <h2 class="gk-section-title">@(string.IsNullOrWhiteSpace(Section.Title) ? Text["section.untitled"] : Section.Title)</h2>
+            <h2 class="gk-section-title">@(string.IsNullOrWhiteSpace(Section.Title) ? Text[GridKrafterStrings.Section.Untitled] : Text.Display(Section.Title))</h2>
         }
     }
     @if (ShowTitle && !Owner.UsesTabs)
     {
-        <span class="gk-section-count">@(Count == 1 ? Text["section.countOne"] : Text.Format("section.count", Count))</span>
+        <span class="gk-section-count">@(Count == 1 ? Text[GridKrafterStrings.Section.CountOne] : Text.Format(GridKrafterStrings.Section.Count, Count))</span>
     }
     <div class="gk-section-actions">
         <button type="button" class="gk-button gk-button-small gk-button-ghost" disabled="@(!Owner.CanCollapseWidgets(Section.Id))"
                 @onclick="() => Owner.SetWidgetsCollapsedAsync(Section.Id, true)">
             <Icon Name="chevrons-up" />
-            <span>@Text["section.collapseAll"]</span>
+            <span>@Text[GridKrafterStrings.Section.CollapseAll]</span>
         </button>
         <button type="button" class="gk-button gk-button-small gk-button-ghost" disabled="@(!Owner.CanExpandWidgets(Section.Id))"
                 @onclick="() => Owner.SetWidgetsCollapsedAsync(Section.Id, false)">
             <Icon Name="chevrons-down" />
-            <span>@Text["section.expandAll"]</span>
+            <span>@Text[GridKrafterStrings.Section.ExpandAll]</span>
         </button>
         @if (Editing)
         {
             @if (Owner.Definitions.Count > 0)
             {
-                <button type="button" class="gk-icon-button" title="@Text["dashboard.addWidget"]" aria-label="@Text["dashboard.addWidget"]" @onclick="() => Owner.OpenCatalog(Section.Id)">
+                <button type="button" class="gk-icon-button" title="@Text[GridKrafterStrings.Dashboard.AddWidget]" aria-label="@Text[GridKrafterStrings.Dashboard.AddWidget]" @onclick="() => Owner.OpenCatalog(Section.Id)">
                     <Icon Name="plus" />
                 </button>
             }
-            <button type="button" class="gk-icon-button" title="@Text["section.moveUp"]" aria-label="@Text["section.moveUp"]" disabled="@(Index == 0)" @onclick="() => Owner.MoveSectionAsync(Section.Id, -1)">
+            <button type="button" class="gk-icon-button" title="@Text[GridKrafterStrings.Section.MoveUp]" aria-label="@Text[GridKrafterStrings.Section.MoveUp]" disabled="@(Index == 0)" @onclick="() => Owner.MoveSectionAsync(Section.Id, -1)">
                 <Icon Name="arrow-up" />
             </button>
-            <button type="button" class="gk-icon-button" title="@Text["section.moveDown"]" aria-label="@Text["section.moveDown"]" disabled="@(Index == Owner.Sections.Count - 1)" @onclick="() => Owner.MoveSectionAsync(Section.Id, 1)">
+            <button type="button" class="gk-icon-button" title="@Text[GridKrafterStrings.Section.MoveDown]" aria-label="@Text[GridKrafterStrings.Section.MoveDown]" disabled="@(Index == Owner.Sections.Count - 1)" @onclick="() => Owner.MoveSectionAsync(Section.Id, 1)">
                 <Icon Name="arrow-down" />
             </button>
-            <button type="button" class="gk-icon-button gk-icon-button-danger" title="@Text["section.delete"]" aria-label="@Text["section.delete"]" disabled="@(Owner.Sections.Count < 2)" @onclick="() => Owner.RemoveSectionAsync(Section.Id)">
+            <button type="button" class="gk-icon-button gk-icon-button-danger" title="@Text[GridKrafterStrings.Section.Delete]" aria-label="@Text[GridKrafterStrings.Section.Delete]" disabled="@(Owner.Sections.Count < 2)" @onclick="() => Owner.RemoveSectionAsync(Section.Id)">
                 <Icon Name="trash" />
             </button>
         }
@@ -88,5 +88,15 @@
 
     private int Index => Owner.Sections.ToList().FindIndex(s => string.Equals(s.Id, Section.Id, StringComparison.Ordinal));
 
-    private Task RenameAsync(ChangeEventArgs e) => Owner.RenameSectionAsync(Section.Id, e.Value?.ToString());
+    private Task RenameAsync(ChangeEventArgs e)
+    {
+        string next = e.Value?.ToString() ?? string.Empty;
+        string stored = Section.Title ?? string.Empty;
+        if (string.Equals(next, Text.Display(stored), StringComparison.Ordinal))
+        {
+            next = stored;
+        }
+
+        return Owner.RenameSectionAsync(Section.Id, next);
+    }
 }

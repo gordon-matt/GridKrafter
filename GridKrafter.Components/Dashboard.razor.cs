@@ -26,24 +26,17 @@ public sealed partial class Dashboard : IAsyncDisposable
     private GridKrafterInterop? interop;
     private DotNetObjectReference<DashboardScriptHandler>? handler;
     private IWidgetRegistry? registry;
-    private GridKrafterText text = GridKrafterText.English;
     private ConfirmDialog? confirm;
     private WidgetCatalog? catalog;
-
-    private DashboardBoard board = new();
     private DashboardBoard? appliedBoard;
     private DashboardBoard? appliedSaved;
     private DashboardBoard initialBoard = new();
     private HashSet<string> initialItems = new(StringComparer.Ordinal);
-    private IReadOnlyList<DashboardLayout> layouts = DashboardLayout.Defaults;
     private IReadOnlyList<DashboardLayout>? appliedLayouts;
-    private DashboardLayout layout = DashboardLayout.Defaults[0];
-    private GridEngine? engine;
     private Dictionary<string, IReadOnlyList<GridNode>>? arrangement;
     private Interaction? interaction;
     private string? fullscreenId;
     private string? activeSectionId;
-    private bool editMode;
     private bool? appliedEditMode;
     private bool isAttached;
     private bool isReady;
@@ -203,29 +196,29 @@ public sealed partial class Dashboard : IAsyncDisposable
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     /// <summary>The working board. Moves, titles, colours and settings are written into it as they happen.</summary>
-    public DashboardBoard Current => board;
+    public DashboardBoard Current { get; private set; } = new();
 
     /// <summary>
     /// Gets the layout showing now.
     /// </summary>
-    public DashboardLayout ActiveLayout => layout;
+    public DashboardLayout ActiveLayout { get; private set; } = DashboardLayout.Defaults[0];
 
     /// <summary>
     /// Gets a value indicating whether the dashboard is in edit mode.
     /// </summary>
-    public bool IsEditing => editMode;
+    public bool IsEditing { get; private set; }
 
-    internal GridKrafterText Text => text;
+    internal GridKrafterText Text { get; private set; } = GridKrafterText.English;
 
     internal GridKrafterInterop Interop => interop ??= new GridKrafterInterop(JS);
 
     internal int? OffsetMinutes { get; private set; }
 
-    internal IReadOnlyList<DashboardLayout> AllLayouts => layouts;
+    internal IReadOnlyList<DashboardLayout> AllLayouts { get; private set; } = DashboardLayout.Defaults;
 
-    internal IReadOnlyList<DashboardItem> HiddenItems => [.. board.Items.Where(i => i.Hidden)];
+    internal IReadOnlyList<DashboardItem> HiddenItems => [.. Current.Items.Where(i => i.Hidden)];
 
-    internal IReadOnlyList<DashboardSection> Sections => board.Sections.Count > 0 ? board.Sections : [implicitSection];
+    internal IReadOnlyList<DashboardSection> Sections => Current.Sections.Count > 0 ? Current.Sections : [implicitSection];
 
     internal IReadOnlyList<WidgetDefinition> Definitions
     {
@@ -250,7 +243,8 @@ public sealed partial class Dashboard : IAsyncDisposable
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
-    private GridEngine Engine => engine ??= new GridEngine(layout.Columns, Float ? GridCompaction.None : GridCompaction.Vertical);
+    [AllowNull]
+    private GridEngine Engine { get => field ??= new GridEngine(ActiveLayout.Columns, Float ? GridCompaction.None : GridCompaction.Vertical); set; }
 
     private GridCompaction Compaction => Float ? GridCompaction.None : GridCompaction.Vertical;
 
@@ -261,7 +255,7 @@ public sealed partial class Dashboard : IAsyncDisposable
     private string RootClass => string.Join(' ', new[]
     {
         "gk-root gk-dashboard",
-        editMode ? "gk-editing" : null,
+        IsEditing ? "gk-editing" : null,
         ReadOnly ? "gk-readonly" : null,
         interaction is not null ? "gk-interacting" : null,
         Class,
@@ -300,31 +294,31 @@ public sealed partial class Dashboard : IAsyncDisposable
     protected override void OnParametersSet()
     {
         revision++;
-        text = (Services.GetService<IGridKrafterLocalizer>() ?? GridKrafterLocaleCatalog.Shared).Resolve(Language);
+        Text = (Services.GetService<IGridKrafterLocalizer>() ?? GridKrafterLocaleCatalog.Shared).Resolve(Language);
 
         if (!ReferenceEquals(Layouts, appliedLayouts))
         {
             appliedLayouts = Layouts;
-            layouts = Layouts is { Count: > 0 } ? Layouts : DashboardLayout.Defaults;
-            if (!layouts.Any(l => string.Equals(l.Id, layout.Id, StringComparison.Ordinal)))
+            AllLayouts = Layouts is { Count: > 0 } ? Layouts : DashboardLayout.Defaults;
+            if (!AllLayouts.Any(l => string.Equals(l.Id, ActiveLayout.Id, StringComparison.Ordinal)))
             {
-                layout = DashboardLayout.Order(layouts)[0];
+                ActiveLayout = DashboardLayout.Order(AllLayouts)[0];
             }
         }
 
         if (!ReferenceEquals(Board, appliedBoard))
         {
             appliedBoard = Board;
-            if (Board is not null && !ReferenceEquals(Board, board))
+            if (Board is not null && !ReferenceEquals(Board, Current))
             {
-                board = Board;
+                Current = Board;
                 interaction = null;
                 ApplyDeclarations();
                 if (isReady)
                 {
-                    board.Tidy();
-                    initialBoard = DashboardJson.Clone(board);
-                    initialItems = new(board.Items.Select(i => i.Id), StringComparer.Ordinal);
+                    Current.Tidy();
+                    initialBoard = DashboardJson.Clone(Current);
+                    initialItems = new(Current.Items.Select(i => i.Id), StringComparer.Ordinal);
                 }
             }
         }
@@ -333,8 +327,8 @@ public sealed partial class Dashboard : IAsyncDisposable
         {
             appliedSaved = SavedBoard;
             var fresh = DashboardJson.Clone(initialBoard);
-            board.Sections = fresh.Sections;
-            board.Items = fresh.Items;
+            Current.Sections = fresh.Sections;
+            Current.Items = fresh.Items;
             ApplySaved(SavedBoard);
             interaction = null;
         }
@@ -342,10 +336,10 @@ public sealed partial class Dashboard : IAsyncDisposable
         if (appliedEditMode != EditMode)
         {
             appliedEditMode = EditMode;
-            editMode = EditMode && !ReadOnly;
+            IsEditing = EditMode && !ReadOnly;
         }
 
-        engine = null;
+        Engine = null;
         Invalidate();
     }
 
@@ -409,14 +403,14 @@ public sealed partial class Dashboard : IAsyncDisposable
         double width = attached?["width"]?.GetValue<double>() ?? 0;
         OffsetMinutes = attached?["offset"]?.GetValue<int>() ?? 0;
 
-        if (board.Sections.Count == 0)
+        if (Current.Sections.Count == 0)
         {
-            board.Sections.Add(implicitSection);
+            Current.Sections.Add(implicitSection);
         }
 
-        board.Tidy();
-        initialBoard = DashboardJson.Clone(board);
-        initialItems = new(board.Items.Select(i => i.Id), StringComparer.Ordinal);
+        Current.Tidy();
+        initialBoard = DashboardJson.Clone(Current);
+        initialItems = new(Current.Items.Select(i => i.Id), StringComparer.Ordinal);
         appliedSaved = SavedBoard;
         ApplySaved(SavedBoard);
         if (!string.IsNullOrWhiteSpace(StorageKey))
@@ -428,16 +422,16 @@ public sealed partial class Dashboard : IAsyncDisposable
             }
         }
 
-        layout = DashboardLayout.ForWidth(layouts, width);
-        engine = null;
+        ActiveLayout = DashboardLayout.ForWidth(AllLayouts, width);
+        Engine = null;
         Invalidate();
         isReady = true;
         revision++;
         StateHasChanged();
         await OnReady.InvokeAsync();
-        if (!string.Equals(layout.Id, DashboardLayout.Order(layouts)[0].Id, StringComparison.Ordinal))
+        if (!string.Equals(ActiveLayout.Id, DashboardLayout.Order(AllLayouts)[0].Id, StringComparison.Ordinal))
         {
-            await OnLayoutChanged.InvokeAsync(layout);
+            await OnLayoutChanged.InvokeAsync(ActiveLayout);
         }
     }
 
@@ -449,12 +443,81 @@ public sealed partial class Dashboard : IAsyncDisposable
             return;
         }
 
-        BoardMerge.Apply(board, DashboardJson.Clone(saved), item => DefinitionFor(item.Kind) is not null);
-        foreach (var item in board.Items.Where(i => !initialItems.Contains(i.Id)))
+        BoardMerge.Apply(Current, DashboardJson.Clone(saved), item => DefinitionFor(item.Kind) is not null);
+        foreach (var item in Current.Items.Where(i => !initialItems.Contains(i.Id)))
         {
             item.Html = null;
             item.Url = null;
             item.Template = null;
+        }
+
+        // A board saved before titles were keys still has the English (or whichever language was showing).
+        // Put the key back when the saved words are that key's text, so the header follows the language.
+        RestoreCatalogText();
+    }
+
+    private void RestoreCatalogText()
+    {
+        var catalog = Services.GetService<IGridKrafterLocalizer>() ?? GridKrafterLocaleCatalog.Shared;
+        foreach (var declaration in declaredSections)
+        {
+            var section = Current.FindSection(declaration.Id);
+            if (section is not null && catalog.IsCatalogText(section.Title, declaration.Title))
+            {
+                section.Title = declaration.Title;
+            }
+        }
+
+        foreach (var declaration in declaredWidgets.Values)
+        {
+            var item = Current.Find(declaration.Id);
+            if (item is null)
+            {
+                continue;
+            }
+
+            if (catalog.IsCatalogText(item.Title, declaration.Title))
+            {
+                item.Title = declaration.Title;
+            }
+
+            RestoreOptionText(catalog, item.Options, declaration.Options);
+            if (item.Options is null || DefinitionFor(item.Kind) is not { } definition)
+            {
+                continue;
+            }
+
+            foreach (var option in definition.Options)
+            {
+                if (option.Default is JsonValue fallback
+                    && fallback.TryGetValue(out string? fallbackText)
+                    && item.Options[option.Key] is JsonValue saved
+                    && saved.TryGetValue(out string? savedText)
+                    && catalog.IsCatalogText(savedText, fallbackText))
+                {
+                    item.Options[option.Key] = fallbackText;
+                }
+            }
+        }
+    }
+
+    private static void RestoreOptionText(IGridKrafterLocalizer catalog, JsonObject? saved, JsonObject? declared)
+    {
+        if (saved is null || declared is null)
+        {
+            return;
+        }
+
+        foreach (var (key, node) in declared)
+        {
+            if (node is JsonValue declaredValue
+                && declaredValue.TryGetValue(out string? declaredText)
+                && saved[key] is JsonValue savedValue
+                && savedValue.TryGetValue(out string? savedText)
+                && catalog.IsCatalogText(savedText, declaredText))
+            {
+                saved[key] = declaredText;
+            }
         }
     }
 
@@ -464,8 +527,8 @@ public sealed partial class Dashboard : IAsyncDisposable
         {
             ["row"] = RowHeight,
             ["gap"] = Gap,
-            ["layouts"] = new JsonArray([.. DashboardLayout.Order(layouts).Select(l => (JsonNode)new JsonObject { ["id"] = l.Id, ["minWidth"] = l.MinWidth })]),
-            ["loadFailed"] = text["widget.loadFailed"],
+            ["layouts"] = new JsonArray([.. DashboardLayout.Order(AllLayouts).Select(l => (JsonNode)new JsonObject { ["id"] = l.Id, ["minWidth"] = l.MinWidth })]),
+            ["loadFailed"] = Text[GridKrafterStrings.Widget.LoadFailed],
         };
         return options.ToJsonString();
     }
@@ -530,15 +593,9 @@ public sealed partial class Dashboard : IAsyncDisposable
         return mounts;
     }
 
-    internal WidgetDefinition? DefinitionFor(string? kind)
-    {
-        if (kind is null)
-        {
-            return null;
-        }
-
-        return Widgets?.FirstOrDefault(d => string.Equals(d.Kind, kind, StringComparison.Ordinal)) ?? registry?.Find(kind);
-    }
+    internal WidgetDefinition? DefinitionFor(string? kind) => kind is null
+            ? null
+            : Widgets?.FirstOrDefault(d => string.Equals(d.Kind, kind, StringComparison.Ordinal)) ?? registry?.Find(kind);
 
     internal void Declare(WidgetSection declaration)
     {
@@ -552,10 +609,10 @@ public sealed partial class Dashboard : IAsyncDisposable
             declaredSections.Add(declaration);
         }
 
-        var section = board.FindSection(declaration.Id);
+        var section = Current.FindSection(declaration.Id);
         if (section is null)
         {
-            board.Sections.Add(CreateSection(declaration));
+            Current.Sections.Add(CreateSection(declaration));
             if (isReady)
             {
                 initialBoard.Sections.Add(CreateSection(declaration));
@@ -582,10 +639,10 @@ public sealed partial class Dashboard : IAsyncDisposable
         }
 
         declaredWidgets[declaration.Id] = declaration;
-        var item = board.Find(declaration.Id);
+        var item = Current.Find(declaration.Id);
         if (item is null)
         {
-            board.Items.Add(declaration.CreateItem());
+            Current.Items.Add(declaration.CreateItem());
             if (isReady)
             {
                 initialBoard.Items.Add(declaration.CreateItem());
@@ -612,10 +669,10 @@ public sealed partial class Dashboard : IAsyncDisposable
         }
 
         declaredWidgets.Remove(declaration.Id);
-        var item = board.Find(declaration.Id);
+        var item = Current.Find(declaration.Id);
         if (item is not null)
         {
-            board.Items.Remove(item);
+            Current.Items.Remove(item);
             initialBoard.Items.RemoveAll(i => string.Equals(i.Id, declaration.Id, StringComparison.Ordinal));
             Invalidate();
             Render();
@@ -637,7 +694,7 @@ public sealed partial class Dashboard : IAsyncDisposable
     }
 
     internal List<DashboardItem> VisibleItems(string sectionId) =>
-        [.. board.Items.Where(i => !i.Hidden && string.Equals(SectionOfItem(i), sectionId, StringComparison.Ordinal))];
+        [.. Current.Items.Where(i => !i.Hidden && string.Equals(SectionOfItem(i), sectionId, StringComparison.Ordinal))];
 
     private static DashboardSection CreateSection(WidgetSection declaration) => new()
     {
@@ -668,24 +725,24 @@ public sealed partial class Dashboard : IAsyncDisposable
     private static string CellStyle(GridRect rect) =>
         string.Create(CultureInfo.InvariantCulture, $"--gk-x: {rect.X}; --gk-y: {rect.Y}; --gk-w: {rect.W}; --gk-h: {rect.H};");
 
-    private string SectionOfItem(DashboardItem item) => board.Sections.Count > 0 ? board.SectionOf(item) : implicitSection.Id;
+    private string SectionOfItem(DashboardItem item) => Current.Sections.Count > 0 ? Current.SectionOf(item) : implicitSection.Id;
 
     private void ApplyDeclarations()
     {
-        foreach (var declaration in declaredSections.Where(d => board.FindSection(d.Id) is null))
+        foreach (var declaration in declaredSections.Where(d => Current.FindSection(d.Id) is null))
         {
-            board.Sections.Add(CreateSection(declaration));
+            Current.Sections.Add(CreateSection(declaration));
         }
 
         foreach (var declaration in declaredWidgets.Values)
         {
-            if (board.Find(declaration.Id) is { } item)
+            if (Current.Find(declaration.Id) is { } item)
             {
                 declaration.Apply(item);
             }
             else
             {
-                board.Items.Add(declaration.CreateItem());
+                Current.Items.Add(declaration.CreateItem());
             }
         }
     }
@@ -696,7 +753,7 @@ public sealed partial class Dashboard : IAsyncDisposable
         Dictionary<string, IReadOnlyList<GridNode>> result = new(StringComparer.Ordinal);
         foreach (var section in Sections)
         {
-            var nodes = BoardArranger.Arrange(VisibleItems(section.Id), layouts, layout, Compaction, Describe);
+            var nodes = BoardArranger.Arrange(VisibleItems(section.Id), AllLayouts, ActiveLayout, Compaction, Describe);
             foreach (var node in nodes)
             {
                 storedHeights[node.Id] = node.Rect.H;
@@ -730,7 +787,7 @@ public sealed partial class Dashboard : IAsyncDisposable
         List<GridNode> display = new(nodes.Count);
         foreach (var node in nodes)
         {
-            int? rows = DisplayRows(board.Find(node.Id));
+            int? rows = DisplayRows(Current.Find(node.Id));
             if (rows is int height)
             {
                 changed |= height != node.Rect.H;
@@ -790,7 +847,7 @@ public sealed partial class Dashboard : IAsyncDisposable
     {
         foreach (var node in nodes)
         {
-            if (board.Find(node.Id) is not { } item)
+            if (Current.Find(node.Id) is not { } item)
             {
                 continue;
             }
@@ -798,11 +855,11 @@ public sealed partial class Dashboard : IAsyncDisposable
             var rect = node.Rect;
             if (HasDisplayHeight(item))
             {
-                int stored = item.Placements.TryGetValue(layout.Id, out var placed) ? placed.H : storedHeights.GetValueOrDefault(item.Id, rect.H);
+                int stored = item.Placements.TryGetValue(ActiveLayout.Id, out var placed) ? placed.H : storedHeights.GetValueOrDefault(item.Id, rect.H);
                 rect = rect with { H = stored };
             }
 
-            item.Placements[layout.Id] = rect;
+            item.Placements[ActiveLayout.Id] = rect;
         }
     }
 
@@ -846,7 +903,7 @@ public sealed partial class Dashboard : IAsyncDisposable
             rows = Math.Max(rows, shown.Bottom);
         }
 
-        if (rows == 0 && (editMode || interaction is not null))
+        if (rows == 0 && (IsEditing || interaction is not null))
         {
             rows = 2;
         }
@@ -866,10 +923,10 @@ public sealed partial class Dashboard : IAsyncDisposable
         context.Item = item;
         context.Definition = definition;
         context.Rect = rect;
-        context.Columns = layout.Columns;
-        context.IsEditing = editMode;
+        context.Columns = ActiveLayout.Columns;
+        context.IsEditing = IsEditing;
         context.IsFullscreen = string.Equals(fullscreenId, item.Id, StringComparison.Ordinal);
-        context.Text = text;
+        context.Text = Text;
         context.ClientOffset = TimeSpan.FromMinutes(OffsetMinutes ?? 0);
         return context;
     }
@@ -888,21 +945,8 @@ public sealed partial class Dashboard : IAsyncDisposable
         Sections.Any(s => string.Equals(s.Id, activeSectionId, StringComparison.Ordinal)) ? activeSectionId! : Sections[0].Id;
 
     /// <summary>The section on screen. While a widget is dragged onto another tab, both stay open so the widget doesn't vanish.</summary>
-    private bool IsSectionOpen(DashboardSection section)
-    {
-        if (!UsesTabs)
-        {
-            return true;
-        }
-
-        if (interaction is { IsResize: false } drag
-            && (string.Equals(drag.SourceSection, section.Id, StringComparison.Ordinal) || string.Equals(drag.TargetSection, section.Id, StringComparison.Ordinal)))
-        {
-            return true;
-        }
-
-        return string.Equals(section.Id, ActiveSectionId, StringComparison.Ordinal);
-    }
+    private bool IsSectionOpen(DashboardSection section) => !UsesTabs || (interaction is { IsResize: false } drag
+            && (string.Equals(drag.SourceSection, section.Id, StringComparison.Ordinal) || string.Equals(drag.TargetSection, section.Id, StringComparison.Ordinal))) || string.Equals(section.Id, ActiveSectionId, StringComparison.Ordinal);
 
     private bool IsGridHidden(DashboardSection section) => UsesTabs ? !IsSectionOpen(section) : section.Collapsed;
 
@@ -911,13 +955,13 @@ public sealed partial class Dashboard : IAsyncDisposable
     private string PanelId(DashboardSection section) => "gk-panel-" + section.Id;
 
     private string SectionLabel(DashboardSection section) =>
-        string.IsNullOrWhiteSpace(section.Title) ? text["section.untitled"] : section.Title;
+        string.IsNullOrWhiteSpace(section.Title) ? Text[GridKrafterStrings.Section.Untitled] : Text.Display(section.Title);
 
     private bool ShowsHeader(DashboardSection section) =>
-        editMode || board.Sections.Count > 1 || !string.IsNullOrWhiteSpace(section.Title);
+        IsEditing || Current.Sections.Count > 1 || !string.IsNullOrWhiteSpace(section.Title);
 
     private string GridStyle(int rows) =>
-        string.Create(CultureInfo.InvariantCulture, $"--gk-columns: {layout.Columns}; --gk-rows: {rows};");
+        string.Create(CultureInfo.InvariantCulture, $"--gk-columns: {ActiveLayout.Columns}; --gk-rows: {rows};");
 
     private string ItemClass(DashboardItem item) => string.Join(' ', new[]
     {
@@ -946,24 +990,18 @@ public sealed partial class Dashboard : IAsyncDisposable
         return ReadOnly ? buttons & (WidgetButtons.Refresh | WidgetButtons.Fullscreen | WidgetButtons.Collapse) : buttons;
     }
 
-    private string? DeleteMessageFor(DashboardItem item) => WillHide(item) ? text["widget.hiddenMessage"] : null;
+    private string? DeleteMessageFor(DashboardItem item) => WillHide(item) ? Text[GridKrafterStrings.Widget.HiddenMessage] : null;
 
     private bool WillHide(DashboardItem item) => initialItems.Contains(item.Id) || declaredWidgets.ContainsKey(item.Id) || DefinitionFor(item.Kind) is null;
 
     private bool CanMove(DashboardItem item) =>
-        !ReadOnly && !item.Locked && fullscreenId is null && (editMode || MoveWithoutEditMode);
+        !ReadOnly && !item.Locked && fullscreenId is null && (IsEditing || MoveWithoutEditMode);
 
-    private bool CanResize(DashboardItem item) => !ReadOnly && !item.Locked && editMode && fullscreenId is null;
+    private bool CanResize(DashboardItem item) => !ReadOnly && !item.Locked && IsEditing && fullscreenId is null;
 
-    private IEnumerable<string> ResizeEdges(DashboardItem item, WidgetDefinition? definition)
-    {
-        if (!CanResize(item))
-        {
-            return [];
-        }
-
-        return item.Collapsed || MeasuresHeight(item, definition) || GrowsForEdit(item) ? ["e", "w"] : ["e", "w", "s", "se", "sw"];
-    }
+    private IEnumerable<string> ResizeEdges(DashboardItem item, WidgetDefinition? definition) => !CanResize(item)
+            ? []
+            : item.Collapsed || MeasuresHeight(item, definition) || GrowsForEdit(item) ? ["e", "w"] : ["e", "w", "s", "se", "sw"];
 
     private sealed record SectionView(List<DashboardItem> Items, Dictionary<string, GridRect> Rects, GridRect? Placeholder, int Rows);
 
